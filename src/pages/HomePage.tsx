@@ -5,6 +5,7 @@ import {
   logout,
 } from '../services/authService'
 import type { UserView } from '../services/authService'
+import { ALL_BUS_STOPS, BUS_STOP_LABELS, BusStop } from '../types/busStops'
 import '../styles/home.css'
 
 interface HomePageProps {
@@ -18,7 +19,7 @@ interface BusRoute {
   name: string
   terminalA: string
   terminalB: string
-  zone: 'north' | 'central' | 'engineering' | 'west'
+  location: BusStop
   nextArrivalMins: number
   passengersInQueue: number
   capacityPercentage: number
@@ -31,10 +32,10 @@ const INITIAL_ROUTES: BusRoute[] = [
   {
     id: 'route-1',
     code: 'LINE 101',
-    name: 'North Campus Shuttle',
-    terminalA: 'North Gate Transit Hub',
+    name: 'Campus Gate Express',
+    terminalA: 'Campus Gate',
     terminalB: 'Main Library & Union',
-    zone: 'north',
+    location: BusStop.CAMPUS_GATE,
     nextArrivalMins: 3,
     passengersInQueue: 11,
     capacityPercentage: 35,
@@ -45,10 +46,10 @@ const INITIAL_ROUTES: BusRoute[] = [
   {
     id: 'route-2',
     code: 'LINE 204',
-    name: 'SciTech & Engineering Loop',
-    terminalA: 'Engineering Complex',
-    terminalB: 'Nanotech Research Wing',
-    zone: 'engineering',
+    name: 'Road 7 Gate Shuttle',
+    terminalA: 'Road 7 Gate',
+    terminalB: 'Engineering Complex',
+    location: BusStop.ROAD_7_GATE,
     nextArrivalMins: 6,
     passengersInQueue: 24,
     capacityPercentage: 68,
@@ -59,10 +60,10 @@ const INITIAL_ROUTES: BusRoute[] = [
   {
     id: 'route-3',
     code: 'LINE 305',
-    name: 'Student Center & Dorms Express',
-    terminalA: 'Student Center West',
+    name: 'SUB Bus Stop Loop',
+    terminalA: 'SUB Bus Stop',
     terminalB: 'Undergrad Dormitories',
-    zone: 'west',
+    location: BusStop.SUB_BUS_STOP,
     nextArrivalMins: 9,
     passengersInQueue: 42,
     capacityPercentage: 92,
@@ -73,30 +74,16 @@ const INITIAL_ROUTES: BusRoute[] = [
   {
     id: 'route-4',
     code: 'LINE 402',
-    name: 'Central Quad & Metro Link',
-    terminalA: 'University Metro Station',
+    name: 'First Bus Stop Connector',
+    terminalA: 'First Bus Stop',
     terminalB: 'Central Quadrangle',
-    zone: 'central',
+    location: BusStop.FIRST_BUS_STOP,
     nextArrivalMins: 4,
     passengersInQueue: 18,
     capacityPercentage: 55,
     crowdLevel: 'medium',
     busNumber: 'CG-312',
     frequencyMins: 10,
-  },
-  {
-    id: 'route-5',
-    code: 'LINE 510',
-    name: 'Athletics & South Campus Line',
-    terminalA: 'Fieldhouse Stadium',
-    terminalB: 'South Dining Pavilion',
-    zone: 'central',
-    nextArrivalMins: 12,
-    passengersInQueue: 8,
-    capacityPercentage: 25,
-    crowdLevel: 'low',
-    busNumber: 'CG-509',
-    frequencyMins: 15,
   },
 ]
 
@@ -106,7 +93,8 @@ export default function HomePage({ onNavigate, user: initialUser }: HomePageProp
   )
   const [welcomeText, setWelcomeText] = useState('Welcome to Campus GPS!')
   const [routes, setRoutes] = useState<BusRoute[]>(INITIAL_ROUTES)
-  const [activeZone, setActiveZone] = useState<string>('all')
+  const [activeLocation, setActiveLocation] = useState<string>('all')
+  const [routesMenuOpen, setRoutesMenuOpen] = useState(false)
   const [activeTicket, setActiveTicket] = useState<{
     routeId: string
     routeName: string
@@ -193,8 +181,14 @@ export default function HomePage({ onNavigate, user: initialUser }: HomePageProp
   }
 
   const filteredRoutes = routes.filter((r) =>
-    activeZone === 'all' ? true : r.zone === activeZone
+    activeLocation === 'all' ? true : r.location === activeLocation
   )
+
+  function selectLocationFromHeader(loc: string) {
+    setActiveLocation(loc)
+    setRoutesMenuOpen(false)
+    document.getElementById('live-queues')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   const displayName =
     currentUser?.displayName || currentUser?.email || 'Campus Traveler'
@@ -213,13 +207,63 @@ export default function HomePage({ onNavigate, user: initialUser }: HomePageProp
           </div>
 
           <div className="nav-links">
-            <button className="nav-link active">Live Queues</button>
-            <button className="nav-link">Bus Routes</button>
-            <button className="nav-link">Interactive Map</button>
-            <button className="nav-link">Alerts</button>
+            <button
+              className={`nav-link ${!routesMenuOpen ? 'active' : ''}`}
+              onClick={() => selectLocationFromHeader('all')}
+            >
+              Live Queues
+            </button>
+
+            <div className="nav-dropdown">
+              <button
+                className={`nav-link ${routesMenuOpen ? 'active' : ''}`}
+                onClick={() => setRoutesMenuOpen((prev) => !prev)}
+                aria-expanded={routesMenuOpen}
+              >
+                Bus Routes ▾
+              </button>
+              {routesMenuOpen && (
+                <div className="nav-dropdown-menu">
+                  <button
+                    className={`nav-dropdown-item ${activeLocation === 'all' ? 'active' : ''}`}
+                    onClick={() => selectLocationFromHeader('all')}
+                  >
+                    All Campus Stops
+                  </button>
+                  {ALL_BUS_STOPS.map((stop) => (
+                    <button
+                      key={stop}
+                      className={`nav-dropdown-item ${activeLocation === stop ? 'active' : ''}`}
+                      onClick={() => selectLocationFromHeader(stop)}
+                    >
+                      📍 {BUS_STOP_LABELS[stop]}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {currentUser?.role === 'ADMIN' && (
+              <button
+                className="nav-link"
+                onClick={() => onNavigate('/admin/queue')}
+                style={{ color: '#ffd166' }}
+              >
+                ⚙ Admin Panel
+              </button>
+            )}
           </div>
 
           <div className="nav-user-area">
+            {currentUser?.role === 'ADMIN' && (
+              <button
+                className="mobile-admin-btn"
+                onClick={() => onNavigate('/admin/queue')}
+                title="Open Admin Queue Panel"
+              >
+                ⚙ Admin
+              </button>
+            )}
             {currentUser ? (
               <>
                 <div className="user-pill">
@@ -371,51 +415,28 @@ export default function HomePage({ onNavigate, user: initialUser }: HomePageProp
           </section>
         )}
 
-        {/* SECTION HEADER & ZONE FILTERS */}
-        <div className="section-header">
+        {/* SECTION HEADER & LOCATION FILTERS */}
+        <div id="live-queues" className="section-header">
           <h2 className="section-title">
             <span>🚍</span> Live Campus Bus Queues
           </h2>
 
           <div className="filter-chips">
             <button
-              className={`filter-chip ${activeZone === 'all' ? 'active' : ''}`}
-              onClick={() => setActiveZone('all')}
+              className={`filter-chip ${activeLocation === 'all' ? 'active' : ''}`}
+              onClick={() => setActiveLocation('all')}
             >
               All Campus Stops
             </button>
-            <button
-              className={`filter-chip ${
-                activeZone === 'north' ? 'active' : ''
-              }`}
-              onClick={() => setActiveZone('north')}
-            >
-              North Hub
-            </button>
-            <button
-              className={`filter-chip ${
-                activeZone === 'central' ? 'active' : ''
-              }`}
-              onClick={() => setActiveZone('central')}
-            >
-              Central Quad
-            </button>
-            <button
-              className={`filter-chip ${
-                activeZone === 'engineering' ? 'active' : ''
-              }`}
-              onClick={() => setActiveZone('engineering')}
-            >
-              Engineering
-            </button>
-            <button
-              className={`filter-chip ${
-                activeZone === 'west' ? 'active' : ''
-              }`}
-              onClick={() => setActiveZone('west')}
-            >
-              West Dorms
-            </button>
+            {ALL_BUS_STOPS.map((stop) => (
+              <button
+                key={stop}
+                className={`filter-chip ${activeLocation === stop ? 'active' : ''}`}
+                onClick={() => setActiveLocation(stop)}
+              >
+                {BUS_STOP_LABELS[stop]}
+              </button>
+            ))}
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { getGoogleAuthUrl, login, signup } from '../services/authService'
 import type { UserView } from '../services/authService'
@@ -7,6 +7,7 @@ import {
   validateName,
 } from '../utils/authValidation'
 import '../styles/auth.css'
+import '../styles/admin.css'
 
 export type AuthMode = 'login' | 'signup'
 
@@ -52,6 +53,46 @@ export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: Auth
   const [signupEmail, setSignupEmail] = useState('')
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [loading, setLoading] = useState(false)
+
+  // ── Location permission state ──────────────────────────────
+  const [locationStatus, setLocationStatus] = useState<'prompt' | 'granted' | 'denied'>('prompt')
+  const [showLocationAlert, setShowLocationAlert] = useState(true)
+
+  // Check location permission on every mount (every login/register visit)
+  useEffect(() => {
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: 'geolocation' }).then((result) => {
+        if (result.state === 'granted') {
+          setLocationStatus('granted')
+          setShowLocationAlert(false)
+        } else if (result.state === 'denied') {
+          setLocationStatus('denied')
+        } else {
+          setLocationStatus('prompt')
+        }
+        result.onchange = () => {
+          const granted = result.state === 'granted'
+          setLocationStatus(granted ? 'granted' : result.state === 'denied' ? 'denied' : 'prompt')
+          if (granted) setShowLocationAlert(false)
+        }
+      }).catch(() => {
+        setLocationStatus('prompt')
+      })
+    }
+  }, [])
+
+  function requestLocation() {
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setLocationStatus('granted')
+        setShowLocationAlert(false)
+      },
+      () => {
+        setLocationStatus('denied')
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
 
   function goTo(path: string) {
     return (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
@@ -127,6 +168,50 @@ export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: Auth
 
   return (
     <div className="auth-page">
+      {showLocationAlert && locationStatus !== 'granted' && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="location-alert-title"
+          onClick={() => setShowLocationAlert(false)}
+        >
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 id="location-alert-title">📍 Allow Location Sharing</h3>
+            <p className="modal-subtitle">
+              Sharing your location helps improve the accuracy of campus bus queue
+              tracking and wait time estimates.
+            </p>
+
+            {locationStatus === 'denied' && (
+              <div className="admin-error" style={{ marginBottom: '12px' }}>
+                Location access is currently blocked in your browser settings. You
+                can enable it there or continue without sharing.
+              </div>
+            )}
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-cancel"
+                onClick={() => setShowLocationAlert(false)}
+              >
+                {locationStatus === 'denied' ? 'Continue Anyway' : 'Not Now'}
+              </button>
+              {locationStatus !== 'denied' && (
+                <button
+                  type="button"
+                  className="modal-confirm"
+                  onClick={requestLocation}
+                >
+                  Allow Location
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className={`auth-container ${isSignup ? 'signup-mode' : ''}`}>
         {/* LOGIN PANEL */}
         <div className="form-panel login-panel" inert={isSignup}>
