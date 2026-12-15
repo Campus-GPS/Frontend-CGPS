@@ -1,115 +1,40 @@
-/**
- * Admin queue service — connects to the /api/admin/queue endpoints.
- * All calls require the ADMIN role (Bearer token with role ADMIN).
- */
+/** Bus stop and queue endpoints. All need a signed-in user, the admin ones the ADMIN role. */
 
 import { api } from './apiClient'
-import { BUS_STOP_LABELS, type BusStop } from '../types/busStops'
+import type { BusStop } from '../types/busStops'
+import type {
+  Intensity,
+  Position,
+  QueueForecast,
+  QueueRecord,
+  StartQueueResponse,
+  Stop,
+} from '../types/queue'
 
-// ── Types ──────────────────────────────────────────────────────────────────
+// ── Passenger ──────────────────────────────────────────────────────────────
 
-/** Shape returned by every queue endpoint. */
-export interface QueueData {
-  id: string
-  queueLength: number
-  location: string              // bus stop name as stored
-  timeOfArrival: string         // ISO-8601 UTC
-  timeOfDeparture: string | null
-}
+/** Only the stops an admin has placed on the map. */
+export const getStops = () => api<Stop[]>('GET', '/api/locations')
 
-/** What we send to create a new record. */
-export interface CreateQueueInput {
-  queueLength: number
-  location: string              // the enum value, e.g. "campus-gate"
-  timeOfArrival: string         // ISO-8601 UTC
-}
+export const getForecast = (stop: BusStop) =>
+  api<QueueForecast>('GET', `/api/locations/${stop}/queue`)
 
-/** Duration response. */
-export interface QueueDuration {
-  totalMinutes: number
-}
+export const startQueue = (location: BusStop, queueIntensity: Intensity, position: Position) =>
+  api<StartQueueResponse>('POST', '/api/queue/start', { location, queueIntensity, ...position })
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+/** null when the user is not in a queue. */
+export const getCurrentQueue = () => api<QueueRecord | null>('GET', '/api/queue/me')
 
-function busStopLabel(location: string): string {
-  // Try to match the raw backend location to a known label
-  const entry = Object.entries(BUS_STOP_LABELS).find(
-    ([value]) => value.toLowerCase() === location.toLowerCase()
-      || BUS_STOP_LABELS[value as BusStop].toLowerCase() === location.toLowerCase(),
-  )
-  return entry ? entry[1] : location
-}
+export const leaveQueue = () => api<QueueRecord>('POST', '/api/queue/leave')
 
-export { busStopLabel }
+// ── Admin ──────────────────────────────────────────────────────────────────
 
-// ── API calls ──────────────────────────────────────────────────────────────
+export const placeStop = (name: BusStop, place: Omit<Stop, 'name'>) =>
+  api<Stop>('PUT', `/api/admin/locations/${name}`, place)
 
-/** Create a queue record (POST /api/admin/queue). */
-export async function createQueueRecord(input: CreateQueueInput): Promise<QueueData> {
-  const res = await api('/api/admin/queue', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
+export const listQueueRecords = () => api<QueueRecord[]>('GET', '/api/admin/queue')
 
-  if (res.status === 201 || res.ok) {
-    return (await res.json()) as QueueData
-  }
+export const getQueueRecord = (id: string) => api<QueueRecord>('GET', `/api/admin/queue/${id}`)
 
-  const err = await res.json().catch(() => null)
-  throw new Error(
-    (err as Record<string, string>)?.detail ||
-    (err as Record<string, string>)?.message ||
-    `Failed to create record (${res.status})`,
-  )
-}
-
-/** List all queue records (GET /api/admin/queue). */
-export async function listQueueRecords(): Promise<QueueData[]> {
-  const res = await api('/api/admin/queue')
-  if (res.ok) return (await res.json()) as QueueData[]
-  return []
-}
-
-/** Get one queue record (GET /api/admin/queue/{id}). */
-export async function getQueueRecord(id: string): Promise<QueueData | null> {
-  const res = await api(`/api/admin/queue/${id}`)
-  if (res.ok) return (await res.json()) as QueueData
-  return null
-}
-
-/** Records for a bus stop (GET /api/admin/queue/bus-stop/{busStop}). */
-export async function getQueueByBusStop(busStop: string): Promise<QueueData[]> {
-  const res = await api(`/api/admin/queue/bus-stop/${encodeURIComponent(busStop)}`)
-  if (res.ok) return (await res.json()) as QueueData[]
-  return []
-}
-
-/** Record departure time (PATCH /api/admin/queue/{id}/departure). */
-export async function recordDeparture(
-  id: string,
-  timeOfDeparture: string,
-): Promise<QueueData> {
-  const res = await api(`/api/admin/queue/${id}/departure`, {
-    method: 'PATCH',
-    body: JSON.stringify({ timeOfDeparture }),
-  })
-
-  if (res.ok) return (await res.json()) as QueueData
-
-  const err = await res.json().catch(() => null)
-  throw new Error(
-    (err as Record<string, string>)?.detail ||
-    (err as Record<string, string>)?.message ||
-    `Failed to record departure (${res.status})`,
-  )
-}
-
-/** Get queue duration in minutes (GET /api/admin/queue/{id}/duration). */
-export async function getQueueDuration(id: string): Promise<number | null> {
-  const res = await api(`/api/admin/queue/${id}/duration`)
-  if (res.ok) {
-    const data = (await res.json()) as QueueDuration
-    return data.totalMinutes
-  }
-  return null
-}
+export const getQueueByBusStop = (stop: BusStop) =>
+  api<QueueRecord[]>('GET', `/api/admin/queue/bus-stop/${stop}`)

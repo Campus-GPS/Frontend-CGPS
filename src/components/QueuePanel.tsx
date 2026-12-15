@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import type { QueueController } from '../hooks/useQueue'
+import { ALL_BUS_STOPS, BUS_STOP_LABELS } from '../types/busStops'
+import type { BusStop } from '../types/busStops'
+import { INTENSITIES, INTENSITY_INFO } from '../types/queue'
+import type { Intensity, QueueRecord } from '../types/queue'
+import { formatElapsed, formatMinutes, waitedMinutes } from '../utils/queueFormat'
+
+interface QueuePanelProps {
+  queue: QueueController
+  selectedStop: BusStop
+  onSelectStop: (stop: BusStop) => void
+}
+
+/** The passenger's own queue: the start form, the waiting screen, then the result. */
+export default function QueuePanel({ queue, selectedStop, onSelectStop }: QueuePanelProps) {
+  const { view } = queue
+
+  return (
+    <section id="my-queue" className="panel">
+      {view.kind === 'checking' && <p className="hint">Checking your queue...</p>}
+      {view.kind === 'form' && (
+        <StartForm queue={queue} selectedStop={selectedStop} onSelectStop={onSelectStop} />
+      )}
+      {view.kind === 'waiting' && <Waiting queue={queue} view={view} />}
+      {view.kind === 'closed' && <Result record={view.record} onDone={queue.dismiss} />}
+      {queue.error && (
+        <p className="message message-error" role="alert">
+          {queue.error}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function StartForm({ queue, selectedStop, onSelectStop }: QueuePanelProps) {
+  const [intensity, setIntensity] = useState<Intensity | null>(null)
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (intensity) queue.start(selectedStop, intensity)
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <h2 className="section-title">Waiting for a bus?</h2>
+      <p className="hint">
+        Start when you reach the stop. Your location shows when you board, which gives everyone
+        better wait times.
+      </p>
+
+      <label className="queue-label" htmlFor="queue-stop">
+        Your bus stop
+      </label>
+      <select
+        id="queue-stop"
+        className="control queue-select"
+        value={selectedStop}
+        onChange={(e) => onSelectStop(e.target.value as BusStop)}
+        disabled={queue.busy}
+      >
+        {ALL_BUS_STOPS.map((stop) => (
+          <option key={stop} value={stop}>
+            {BUS_STOP_LABELS[stop]}
+          </option>
+        ))}
+      </select>
+
+      <fieldset className="intensity-options" disabled={queue.busy}>
+        <legend className="queue-label">How busy does it look?</legend>
+        {INTENSITIES.map((value) => (
+          <label
+            key={value}
+            className={`intensity-option ${intensity === value ? 'selected' : ''}`}
+          >
+            <input
+              type="radio"
+              name="intensity"
+              value={value}
+              checked={intensity === value}
+              onChange={() => setIntensity(value)}
+            />
+            <strong>{INTENSITY_INFO[value].label}</strong>
+            <span>{INTENSITY_INFO[value].people}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <button type="submit" className="btn btn-primary" disabled={queue.busy || !intensity}>
+        {queue.busy ? 'Getting your location...' : 'Start queue'}
+      </button>
+    </form>
+  )
+}
+
+function Waiting({
+  queue,
+  view,
+}: {
+  queue: QueueController
+  view: Extract<QueueController['view'], { kind: 'waiting' }>
+}) {
+  const { record, rerouted, gps } = view
+  const stopLabel = BUS_STOP_LABELS[record.location]
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <>
+      <div className="queue-waiting">
+        <div>
+          <h2 className="section-title">You're in the queue at {stopLabel}</h2>
+          <p className="hint">Keep this page open until you board.</p>
+        </div>
+        <div className="queue-timer" role="timer">
+          {formatElapsed(now - Date.parse(record.timeOfArrival))}
+        </div>
+        <button type="button" className="btn" onClick={queue.leave} disabled={queue.busy}>
+          I tapped by mistake, leave
+        </button>
+      </div>
+
+      {rerouted && (
+        <p className="message" role="status">
+          You are at {stopLabel}, so we recorded you there.
+        </p>
+      )}
+      {gps === 'searching' && (
+        <p className="message" role="status">
+          Looking for GPS...
+        </p>
+      )}
+      {gps === 'denied' && (
+        <p className="message message-error" role="alert">
+          Allow location access in your browser to stay in the queue.{' '}
+          <button
+            type="button"
+            className="link-btn"
+            onClick={queue.retryGps}
+            disabled={queue.busy}
+          >
+            Try again
+          </button>
+        </p>
+      )}
+    </>
+  )
+}
+
+function resultMessage(record: QueueRecord | null): string {
+  switch (record?.status) {
+    case 'BOARDED': {
+      const waited = waitedMinutes(record)
+      return waited === null
+        ? "You've boarded"
+        : `You've boarded. You waited ${formatMinutes(waited)}`
+    }
+    case 'LEFT':
+      return 'You left the queue'
+    case 'SIGNAL_LOST':
+      return 'We lost your location, so this wait was not counted'
+    default:
+      return 'Your queue has ended'
+  }
+}
+
+function Result({ record, onDone }: { record: QueueRecord | null; onDone: () => void }) {
+  return (
+    <div className="queue-waiting">
+      <div role="status">
+        <h2 className="section-title">{resultMessage(record)}</h2>
+        {record && <p className="hint">{BUS_STOP_LABELS[record.location]}</p>}
+      </div>
+      <button type="button" className="btn" onClick={onDone}>
+        Done
+      </button>
+    </div>
+  )
+}

@@ -4,7 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend-cgps</title>
+    <title>Campus GPS</title>
+    <script>
+      // Before the first paint, so that dark mode does not flash white. See src/hooks/useTheme.ts
+      try {
+        if (localStorage.getItem('cgps.theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      } catch {
+        // storage blocked: stay light
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
