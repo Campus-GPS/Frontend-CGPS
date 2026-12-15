@@ -4,7 +4,7 @@ import { getCurrentQueue, leaveQueue, startQueue } from '../services/queueServic
 import { trackQueue } from '../services/queueTracker'
 import type { GpsState } from '../services/queueTracker'
 import type { BusStop } from '../types/busStops'
-import type { Intensity, Position, QueueRecord } from '../types/queue'
+import type { BusAvailability, Intensity, Position, QueueRecord } from '../types/queue'
 import { isPermissionDenied, readPosition } from '../utils/gps'
 
 const RESUME_RETRY_MS = 5_000
@@ -12,7 +12,14 @@ const RESUME_RETRY_MS = 5_000
 export type QueueView =
   | { kind: 'checking' }
   | { kind: 'form' }
-  | { kind: 'waiting'; record: QueueRecord; rerouted: boolean; gps: GpsState }
+  | {
+      kind: 'waiting'
+      record: QueueRecord
+      rerouted: boolean
+      gps: GpsState
+      /** What the server said when the queue started. Unknown after a reload. */
+      started?: { buses: BusAvailability; at: number }
+    }
   | { kind: 'closed'; record: QueueRecord | null } // null: it ended while we were offline
 
 interface Actions {
@@ -50,9 +57,10 @@ export function useQueue(userId: string | undefined): QueueController {
     let stopTracking: (() => void) | null = null
     let retryTimer: ReturnType<typeof setTimeout> | undefined
 
-    function follow(record: QueueRecord, rerouted = false) {
+    function follow(record: QueueRecord, rerouted = false, buses?: BusAvailability) {
       stopTracking?.()
-      setView({ kind: 'waiting', record, rerouted, gps: 'ok' })
+      const started = buses && { buses, at: Date.now() }
+      setView({ kind: 'waiting', record, rerouted, gps: 'ok', started })
       stopTracking = trackQueue({
         onClosed: (closed) => {
           setError(null)
@@ -96,8 +104,8 @@ export function useQueue(userId: string | undefined): QueueController {
       }
       if (!active) return
       try {
-        const { queue, rerouted } = await startQueue(stop, intensity, position)
-        if (active) follow(queue, rerouted)
+        const { queue, rerouted, buses } = await startQueue(stop, intensity, position)
+        if (active) follow(queue, rerouted, buses)
       } catch (err) {
         if (!active) return
         if (err instanceof ApiError && err.status === 409) return resume() // already in a queue

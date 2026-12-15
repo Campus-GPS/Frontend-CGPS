@@ -38,9 +38,16 @@ export interface QueueRecord {
   timeOfDeparture: string | null // null while WAITING and when SIGNAL_LOST
 }
 
+/** Whether buses run now, in campus time. The message is ready to show. */
+export interface BusAvailability {
+  available: boolean
+  message: string
+}
+
 export interface StartQueueResponse {
   queue: QueueRecord
   rerouted: boolean // true: GPS showed another stop than the one picked, see queue.location
+  buses?: BusAvailability // missing on backends from before the service hours
 }
 
 export interface Stop extends Position {
@@ -51,7 +58,9 @@ export interface Stop extends Position {
 export interface QueueForecast {
   location: BusStop
   queueIntensity: Intensity | null // null: nobody reported in the last 15 minutes
-  estimatedWaitMinutes: number | null // null: not enough history yet
+  serviceStatus?: 'RUNNING' | 'ENDING' | 'CLOSED' // ENDING: the wait goes past the last bus
+  buses?: BusAvailability // both missing on backends from before the service hours
+  estimatedWaitMinutes: number | null // null: CLOSED, or not enough history yet
   sampleSize: number // how many past waits were found
 }
 

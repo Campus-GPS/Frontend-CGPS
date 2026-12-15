@@ -43,6 +43,7 @@ export default function StopCard({ stop, forecasts, signedIn, joined, onPick }: 
   const { wait, note } = describeWait(stop, forecasts, signedIn)
   const forecast = forecasts.byStop[stop]
   const crowd = forecast?.queueIntensity ? INTENSITY_INFO[forecast.queueIntensity] : null
+  const closed = forecast?.buses?.available === false ? forecast.buses.message : null
   const hasNumber = forecast != null && forecast.estimatedWaitMinutes !== null
   const notPlaced = forecasts.status === 'ready' && !forecasts.stops.includes(stop)
 
@@ -51,11 +52,18 @@ export default function StopCard({ stop, forecasts, signedIn, joined, onPick }: 
       <div>
         <h3 className="stop-name">{BUS_STOP_LABELS[stop]}</h3>
 
-        <div className="stop-wait">
-          <span className="stop-wait-label">Predicted wait</span>
-          <span className={`stop-wait-value ${hasNumber ? '' : 'is-empty'}`}>{wait ?? '—'}</span>
-          <span className="stop-wait-note">{note}</span>
-        </div>
+        {closed ? (
+          <p className="stop-closed">{closed}</p>
+        ) : (
+          <div className="stop-wait">
+            <span className="stop-wait-label">Predicted wait</span>
+            <span className={`stop-wait-value ${hasNumber ? '' : 'is-empty'}`}>{wait ?? '—'}</span>
+            <span className="stop-wait-note">{note}</span>
+            {forecast?.serviceStatus === 'ENDING' && forecast.buses && (
+              <span className="stop-ending">{forecast.buses.message}</span>
+            )}
+          </div>
+        )}
 
         {forecast && (
           <div className="stop-crowd">

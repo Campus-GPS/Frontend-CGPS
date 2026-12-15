@@ -63,7 +63,12 @@ export default function HomePage({
   }
 
   const queuePanel = currentUser && (
-    <QueuePanel queue={queue} selectedStop={selectedStop} onSelectStop={setSelectedStop} />
+    <QueuePanel
+      queue={queue}
+      forecasts={forecasts}
+      selectedStop={selectedStop}
+      onSelectStop={setSelectedStop}
+    />
   )
 
   return (

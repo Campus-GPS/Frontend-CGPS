@@ -188,6 +188,11 @@ button:disabled {
   font-size: 14px;
 }
 
+.message-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
 .message-error {
   background: var(--danger-soft);
   color: var(--danger);

@@ -276,6 +276,18 @@
   font-size: 20px;
 }
 
+.stop-closed {
+  margin: 14px 0;
+  font-weight: 500;
+}
+
+.stop-ending {
+  margin-top: 4px;
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .stop-crowd {
   display: flex;
   align-items: center;

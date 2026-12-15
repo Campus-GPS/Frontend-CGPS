@@ -10,9 +10,11 @@ export interface Forecasts {
   /** Stops an admin has placed. Queues can only be started at these. */
   stops: BusStop[]
   byStop: Partial<Record<BusStop, QueueForecast>>
+  /** When byStop was asked for, in epoch milliseconds. */
+  requestedAt: number
 }
 
-const LOADING: Forecasts = { status: 'loading', stops: [], byStop: {} }
+const LOADING: Forecasts = { status: 'loading', stops: [], byStop: {}, requestedAt: 0 }
 
 /** Fetches every stop's forecast about once a minute while the page is visible. */
 export function useForecasts(userId: string | undefined): Forecasts {
@@ -24,6 +26,7 @@ export function useForecasts(userId: string | undefined): Forecasts {
 
     async function refresh() {
       if (document.visibilityState !== 'visible') return
+      const requestedAt = Date.now()
       try {
         const stops = (await getStops()).map((stop) => stop.name)
         const results = await Promise.allSettled(stops.map(getForecast))
@@ -32,10 +35,12 @@ export function useForecasts(userId: string | undefined): Forecasts {
         for (const result of results) {
           if (result.status === 'fulfilled') byStop[result.value.location] = result.value
         }
-        setForecasts({ status: 'ready', stops, byStop })
+        setForecasts({ status: 'ready', stops, byStop, requestedAt })
       } catch {
         // Old numbers would be misleading, but which stops exist hardly changes
-        if (active) setForecasts((prev) => ({ status: 'error', stops: prev.stops, byStop: {} }))
+        if (active) {
+          setForecasts((prev) => ({ status: 'error', stops: prev.stops, byStop: {}, requestedAt }))
+        }
       }
     }
 

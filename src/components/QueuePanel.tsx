@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import type { Forecasts } from '../hooks/useForecasts'
 import type { QueueController } from '../hooks/useQueue'
 import { ALL_BUS_STOPS, BUS_STOP_LABELS } from '../types/busStops'
 import type { BusStop } from '../types/busStops'
@@ -9,12 +10,18 @@ import { formatElapsed, formatMinutes, waitedMinutes } from '../utils/queueForma
 
 interface QueuePanelProps {
   queue: QueueController
+  forecasts: Forecasts
   selectedStop: BusStop
   onSelectStop: (stop: BusStop) => void
 }
 
 /** The passenger's own queue: the start form, the waiting screen, then the result. */
-export default function QueuePanel({ queue, selectedStop, onSelectStop }: QueuePanelProps) {
+export default function QueuePanel({
+  queue,
+  forecasts,
+  selectedStop,
+  onSelectStop,
+}: QueuePanelProps) {
   const { view } = queue
 
   return (
@@ -23,7 +30,7 @@ export default function QueuePanel({ queue, selectedStop, onSelectStop }: QueueP
       {view.kind === 'form' && (
         <StartForm queue={queue} selectedStop={selectedStop} onSelectStop={onSelectStop} />
       )}
-      {view.kind === 'waiting' && <Waiting queue={queue} view={view} />}
+      {view.kind === 'waiting' && <Waiting queue={queue} view={view} forecasts={forecasts} />}
       {view.kind === 'closed' && <Result record={view.record} onDone={queue.dismiss} />}
       {queue.error && (
         <p className="message message-error" role="alert">
@@ -34,7 +41,11 @@ export default function QueuePanel({ queue, selectedStop, onSelectStop }: QueueP
   )
 }
 
-function StartForm({ queue, selectedStop, onSelectStop }: QueuePanelProps) {
+function StartForm({
+  queue,
+  selectedStop,
+  onSelectStop,
+}: Omit<QueuePanelProps, 'forecasts'>) {
   const [intensity, setIntensity] = useState<Intensity | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -94,13 +105,25 @@ function StartForm({ queue, selectedStop, onSelectStop }: QueuePanelProps) {
   )
 }
 
+type WaitingView = Extract<QueueController['view'], { kind: 'waiting' }>
+
+/** The newest answer: the forecast keeps it right after a reload and when service starts or ends. */
+function currentBuses({ record, started }: WaitingView, { byStop, requestedAt }: Forecasts) {
+  const forecast = byStop[record.location]
+  if (started && (!forecast || started.at > requestedAt)) return started.buses
+  return forecast?.buses
+}
+
 function Waiting({
   queue,
   view,
+  forecasts,
 }: {
   queue: QueueController
-  view: Extract<QueueController['view'], { kind: 'waiting' }>
+  view: WaitingView
+  forecasts: Forecasts
 }) {
+  const buses = currentBuses(view, forecasts)
   const { record, rerouted, gps } = view
   const stopLabel = BUS_STOP_LABELS[record.location]
   const [now, setNow] = useState(() => Date.now())
@@ -125,6 +148,11 @@ function Waiting({
         </button>
       </div>
 
+      {buses?.available === false && (
+        <p className="message message-warning" role="status">
+          {buses.message}
+        </p>
+      )}
       {rerouted && (
         <p className="message" role="status">
           You are at {stopLabel}, so we recorded you there.
