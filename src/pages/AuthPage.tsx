@@ -1,25 +1,10 @@
-import { useState, useEffect } from 'react'
-import type { FormEvent, MouseEvent } from 'react'
-import { getGoogleAuthUrl, login, signup } from '../services/authService'
-import type { UserView } from '../services/authService'
-import {
-  validateEmail,
-  validateName,
-} from '../utils/authValidation'
+import { useEffect, useState } from 'react'
+import ThemeToggle from '../components/ThemeToggle'
+import { getGoogleAuthUrl } from '../services/authService'
 import '../styles/auth.css'
-import '../styles/admin.css'
-
-export type AuthMode = 'login' | 'signup'
 
 interface AuthPageProps {
-  mode: AuthMode
   onNavigate: (path: string) => void
-  onUserAuthenticated?: (user: UserView) => void
-}
-
-interface Feedback {
-  kind: 'error' | 'notice'
-  text: string
 }
 
 function GoogleIcon() {
@@ -45,14 +30,11 @@ function GoogleIcon() {
   )
 }
 
-export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: AuthPageProps) {
-  const isSignup = mode === 'signup'
-
-  const [loginEmail, setLoginEmail] = useState('')
-  const [signupName, setSignupName] = useState('')
-  const [signupEmail, setSignupEmail] = useState('')
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const [loading, setLoading] = useState(false)
+export default function AuthPage({ onNavigate }: AuthPageProps) {
+  // The backend comes back here with ?error=... when Google sign-in did not work
+  const [signInFailed] = useState(() =>
+    new URLSearchParams(window.location.search).has('error'),
+  )
 
   // ── Location permission state ──────────────────────────────
   const [locationStatus, setLocationStatus] = useState<'prompt' | 'granted' | 'denied'>('prompt')
@@ -94,78 +76,6 @@ export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: Auth
     )
   }
 
-  function goTo(path: string) {
-    return (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
-      event.preventDefault()
-      setFeedback(null)
-      onNavigate(path)
-    }
-  }
-
-  function handleGoogleAuth() {
-    window.location.href = getGoogleAuthUrl()
-  }
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const problem = validateEmail(loginEmail)
-    if (problem) {
-      setFeedback({ kind: 'error', text: problem })
-      return
-    }
-    setFeedback(null)
-    setLoading(true)
-    const result = await login({
-      email: loginEmail.trim(),
-    })
-    setLoading(false)
-
-    if (result.ok) {
-      if (result.user && onUserAuthenticated) {
-        onUserAuthenticated(result.user)
-      }
-      onNavigate('/home')
-    } else {
-      setFeedback({ kind: 'error', text: result.message })
-    }
-  }
-
-  async function handleSignup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const problem =
-      validateName(signupName) || validateEmail(signupEmail)
-    if (problem) {
-      setFeedback({ kind: 'error', text: problem })
-      return
-    }
-    setFeedback(null)
-    setLoading(true)
-    const result = await signup({
-      name: signupName.trim(),
-      email: signupEmail.trim(),
-    })
-    setLoading(false)
-
-    if (result.ok) {
-      if (result.user && onUserAuthenticated) {
-        onUserAuthenticated(result.user)
-        onNavigate('/home')
-      } else {
-        setFeedback({
-          kind: 'notice',
-          text:
-            result.message ||
-            'Account registered! We sent a verification link to your email.',
-        })
-      }
-    } else {
-      setFeedback({ kind: 'error', text: result.message })
-    }
-  }
-
-  const loginFeedback = !isSignup ? feedback : null
-  const signupFeedback = isSignup ? feedback : null
-
   return (
     <div className="auth-page">
       {showLocationAlert && locationStatus !== 'granted' && (
@@ -177,34 +87,34 @@ export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: Auth
           onClick={() => setShowLocationAlert(false)}
         >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3 id="location-alert-title">📍 Allow Location Sharing</h3>
-            <p className="modal-subtitle">
+            <h2 id="location-alert-title">Allow location sharing</h2>
+            <p className="modal-text">
               Sharing your location helps improve the accuracy of campus bus queue
               tracking and wait time estimates.
             </p>
 
             {locationStatus === 'denied' && (
-              <div className="admin-error" style={{ marginBottom: '12px' }}>
+              <p className="message message-error">
                 Location access is currently blocked in your browser settings. You
                 can enable it there or continue without sharing.
-              </div>
+              </p>
             )}
 
             <div className="modal-actions">
               <button
                 type="button"
-                className="modal-cancel"
+                className="btn"
                 onClick={() => setShowLocationAlert(false)}
               >
-                {locationStatus === 'denied' ? 'Continue Anyway' : 'Not Now'}
+                {locationStatus === 'denied' ? 'Continue anyway' : 'Not now'}
               </button>
               {locationStatus !== 'denied' && (
                 <button
                   type="button"
-                  className="modal-confirm"
+                  className="btn btn-primary"
                   onClick={requestLocation}
                 >
-                  Allow Location
+                  Allow location
                 </button>
               )}
             </div>
@@ -212,174 +122,33 @@ export default function AuthPage({ mode, onNavigate, onUserAuthenticated }: Auth
         </div>
       )}
 
-      <div className={`auth-container ${isSignup ? 'signup-mode' : ''}`}>
-        {/* LOGIN PANEL */}
-        <div className="form-panel login-panel" inert={isSignup}>
-          <form className="auth-form" onSubmit={handleLogin} noValidate>
-            <h2>Welcome back</h2>
-            <p>Enter your email to log in and check live bus queues.</p>
+      <ThemeToggle />
 
-            <button
-              type="button"
-              className="google-btn"
-              onClick={handleGoogleAuth}
-              title="Sign in with Google"
-            >
-              <GoogleIcon /> Sign in with Google
-            </button>
+      <main className="auth-card">
+        <h1>Campus GPS</h1>
+        <p className="auth-card-text">
+          See how long the wait is at each campus bus stop before you head there.
+        </p>
 
-            <div className="auth-divider">
-              <span>or enter email</span>
-            </div>
+        {signInFailed && (
+          <p className="message message-error" role="alert">
+            Google sign-in failed. Please try again.
+          </p>
+        )}
 
-            <label className="sr-only" htmlFor="login-email">
-              Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="Campus Email (e.g. alex@campus.edu)"
-              value={loginEmail}
-              onChange={(e) => setLoginEmail(e.target.value)}
-              required
-            />
-
-            {loginFeedback && (
-              <div
-                className={
-                  loginFeedback.kind === 'error' ? 'auth-error' : 'auth-notice'
-                }
-                role={loginFeedback.kind === 'error' ? 'alert' : 'status'}
-              >
-                {loginFeedback.text}
-              </div>
-            )}
-
-            <button type="submit" disabled={loading}>
-              {loading && !isSignup ? 'Logging in...' : 'Login'}
-            </button>
-
-            <button
-              type="button"
-              className="guest-btn"
-              onClick={goTo('/home')}
-              title="Continue to live transit without signing in"
-            >
-              Continue as guest
-            </button>
-          </form>
-        </div>
-
-        {/* SIGNUP PANEL */}
-        <div className="form-panel signup-panel" inert={!isSignup}>
-          <form className="auth-form" onSubmit={handleSignup} noValidate>
-            <h2>Create account</h2>
-            <p>Sign up to follow bus queues and wait times.</p>
-
-            <button
-              type="button"
-              className="google-btn"
-              onClick={handleGoogleAuth}
-              title="Sign up with Google"
-            >
-              <GoogleIcon /> Sign up with Google
-            </button>
-
-            <div className="auth-divider">
-              <span>or register with email</span>
-            </div>
-
-            <label className="sr-only" htmlFor="signup-name">
-              Display Name
-            </label>
-            <input
-              id="signup-name"
-              type="text"
-              name="name"
-              autoComplete="name"
-              placeholder="Display Name (e.g. Alex River)"
-              value={signupName}
-              onChange={(e) => setSignupName(e.target.value)}
-              required
-            />
-
-            <label className="sr-only" htmlFor="signup-email">
-              Email
-            </label>
-            <input
-              id="signup-email"
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="Campus Email"
-              value={signupEmail}
-              onChange={(e) => setSignupEmail(e.target.value)}
-              required
-            />
-
-            {signupFeedback && (
-              <div
-                className={
-                  signupFeedback.kind === 'error' ? 'auth-error' : 'auth-notice'
-                }
-                role={signupFeedback.kind === 'error' ? 'alert' : 'status'}
-              >
-                {signupFeedback.text}
-              </div>
-            )}
-
-            <button type="submit" disabled={loading}>
-              {loading && isSignup ? 'Registering...' : 'Register'}
-            </button>
-
-            <button
-              type="button"
-              className="guest-btn"
-              onClick={goTo('/home')}
-              title="Continue to live transit without signing in"
-            >
-              Continue as guest
-            </button>
-          </form>
-        </div>
-
-        {/* OVERLAY PANEL */}
-        <div className="overlay-panel">
-          <div className="overlay-content">
-            <div className="auth-logo">🚌 CGPS</div>
-
-            {!isSignup ? (
-              <>
-                <h1>New here?</h1>
-                <p>
-                  Create an account to keep an eye on bus queues and know when
-                  to head to the stop.
-                </p>
-                <a
-                  href="/signup"
-                  className="ghost-btn"
-                  onClick={goTo('/signup')}
-                >
-                  Create Account
-                </a>
-              </>
-            ) : (
-              <>
-                <h1>Already have an account?</h1>
-                <p>
-                  Login and pick up right where you left off with the live bus
-                  queues.
-                </p>
-                <a href="/login" className="ghost-btn" onClick={goTo('/login')}>
-                  Login
-                </a>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            window.location.href = getGoogleAuthUrl()
+          }}
+        >
+          <GoogleIcon /> Continue with Google
+        </button>
+        <button type="button" className="btn" onClick={() => onNavigate('/home')}>
+          Continue as guest
+        </button>
+      </main>
     </div>
   )
 }

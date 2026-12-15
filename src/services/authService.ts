@@ -1,51 +1,22 @@
 /**
  * Authentication service connecting to the Spring Boot Backend-CGPS API.
  *
- * Uses JWT Bearer tokens stored in memory (via apiClient).
- * All sign-in flows end with an AuthResponse containing
+ * Uses JWT Bearer tokens, stored by apiClient.
+ * Sign-in is with Google only and ends with an AuthResponse containing
  * accessToken, refreshToken and the UserView.
  */
 
-import {
-  api,
-  clearTokens,
-  getGoogleAuthUrl,
-  getTokens,
-  setTokens,
-} from './apiClient'
+import { API_BASE, api, clearSession, getGoogleAuthUrl, saveSession } from './apiClient'
+import type { AuthResponse, UserView } from '../types/auth'
 
 // Re-export so existing imports keep working
 export { getGoogleAuthUrl }
+export type { UserView }
 
 // ── Shared types ───────────────────────────────────────────────────────────
 
-export interface UserView {
-  id: string
-  email: string
-  displayName: string
-  role: string        // "USER" | "ADMIN"
-  provider: string    // "EMAIL" | "GOOGLE"
-}
-
-export interface AuthResponse {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  tokenType: string
-  user: UserView
-}
-
-export interface LoginInput {
-  email: string
-}
-
-export interface SignupInput {
-  name: string
-  email: string
-}
-
 export type AuthResult =
-  | { ok: true; message?: string; user?: UserView }
+  | { ok: true; user: UserView }
   | { ok: false; message: string }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -63,144 +34,25 @@ function extractError(data: Record<string, unknown> | null, fallback: string): s
 // ── Auth functions ─────────────────────────────────────────────────────────
 
 /**
- * Direct email login — authenticates an existing user and returns tokens.
- * POST /api/auth/login
- */
-export async function login(input: LoginInput): Promise<AuthResult> {
-  const email = input.email.trim()
-  if (!email) return { ok: false, message: 'Email is required.' }
-
-  try {
-    const res = await fetch(
-      `${(import.meta.env.VITE_API_URL as string | undefined) || ''}/api/auth/login`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      },
-    )
-
-    if (res.ok) {
-      const body = (await res.json()) as AuthResponse
-      setTokens({
-        accessToken: body.accessToken,
-        refreshToken: body.refreshToken,
-      })
-      return { ok: true, user: body.user, message: 'Logged in successfully!' }
-    }
-
-    if (res.status === 404) {
-      return { ok: false, message: 'No account found with that email. Please register first.' }
-    }
-
-    const errData = await res.json().catch(() => null)
-    return { ok: false, message: extractError(errData, `Login failed (${res.status})`) }
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : 'Could not connect to the server.',
-    }
-  }
-}
-
-/**
- * Register — sends a one-time sign-in link to the email.
- * POST /api/auth/register   → 202
- */
-export async function signup(input: SignupInput): Promise<AuthResult> {
-  const email = input.email.trim()
-  const displayName = input.name.trim()
-  if (!email) return { ok: false, message: 'Email is required.' }
-
-  try {
-    const res = await fetch(
-      `${(import.meta.env.VITE_API_URL as string | undefined) || ''}/api/auth/register`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, displayName }),
-      },
-    )
-
-    if (res.status === 202 || res.status === 200) {
-      const data = await res.json().catch(() => null)
-      return {
-        ok: true,
-        message:
-          data?.message ||
-          `A sign-in link has been sent to ${email}. Check your inbox!`,
-      }
-    }
-
-    if (res.status === 429) {
-      return {
-        ok: false,
-        message: 'A link was already sent recently. Please wait 5 minutes and try again.',
-      }
-    }
-
-    const errData = await res.json().catch(() => null)
-    return { ok: false, message: extractError(errData, `Registration failed (${res.status})`) }
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : 'Could not connect to the server.',
-    }
-  }
-}
-
-/**
- * Verify magic link token — creates account on first use.
- * POST /api/auth/verify   → 202 with AuthResponse
- */
-export async function verifyMagicLink(token: string): Promise<AuthResult> {
-  if (!token?.trim()) return { ok: false, message: 'Token is missing or invalid.' }
-
-  try {
-    const res = await fetch(
-      `${(import.meta.env.VITE_API_URL as string | undefined) || ''}/api/auth/verify`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token.trim() }),
-      },
-    )
-
-    if (res.ok || res.status === 202) {
-      const body = (await res.json()) as AuthResponse
-      setTokens({
-        accessToken: body.accessToken,
-        refreshToken: body.refreshToken,
-      })
-      return { ok: true, user: body.user }
-    }
-
-    const errData = await res.json().catch(() => null)
-    return {
-      ok: false,
-      message: extractError(
-        errData,
-        'The sign-in link is invalid, expired, or has already been used.',
-      ),
-    }
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : 'Verification failed.',
-    }
-  }
-}
-
-/**
  * Exchange a Google OAuth code for tokens.
  * POST /api/auth/exchange
  */
-export async function exchangeGoogleCode(code: string): Promise<AuthResult> {
+export function exchangeGoogleCode(code: string): Promise<AuthResult> {
+  // A code works once, and React StrictMode asks twice in development
+  if (pendingExchange?.code !== code) {
+    pendingExchange = { code, result: requestExchange(code) }
+  }
+  return pendingExchange.result
+}
+
+let pendingExchange: { code: string; result: Promise<AuthResult> } | null = null
+
+async function requestExchange(code: string): Promise<AuthResult> {
   if (!code?.trim()) return { ok: false, message: 'OAuth code is missing.' }
 
   try {
     const res = await fetch(
-      `${(import.meta.env.VITE_API_URL as string | undefined) || ''}/api/auth/exchange`,
+      `${API_BASE}/api/auth/exchange`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -210,10 +62,7 @@ export async function exchangeGoogleCode(code: string): Promise<AuthResult> {
 
     if (res.ok) {
       const body = (await res.json()) as AuthResponse
-      setTokens({
-        accessToken: body.accessToken,
-        refreshToken: body.refreshToken,
-      })
+      saveSession(body)
       return { ok: true, user: body.user }
     }
 
@@ -231,58 +80,48 @@ export async function exchangeGoogleCode(code: string): Promise<AuthResult> {
 }
 
 /**
- * Retrieves the currently authenticated user via Bearer token.
+ * Retrieves the currently authenticated user, or null if that fails.
  * GET /api/user/me
  */
 export async function getCurrentUser(): Promise<UserView | null> {
-  if (!getTokens()) return null
-
   try {
-    const res = await api('/api/user/me')
-    if (res.ok) return (await res.json()) as UserView
-    return null
+    return await api<UserView>('GET', '/api/user/me')
   } catch {
     return null
   }
 }
 
+/** PATCH /api/user/me. Signing in with Google again does not overwrite the name. */
+export const changeDisplayName = (displayName: string) =>
+  api<UserView>('PATCH', '/api/user/me', { displayName })
+
 /**
- * Fetches the campus welcome message. Optionally sends Bearer token for personalisation.
+ * Fetches the campus welcome message, personalised when signed in.
  * GET /api/campus/welcome
  */
 export async function getCampusWelcome(): Promise<string> {
   try {
-    const res = await api('/api/campus/welcome')
-    if (res.ok) {
-      const data = await res.json()
-      return data?.message || 'Welcome to Campus GPS!'
-    }
-    return 'Welcome to Campus GPS!'
+    const data = await api<{ message?: string }>('GET', '/api/campus/welcome')
+    return data.message || 'Welcome to Campus GPS!'
   } catch {
     return 'Welcome to Campus GPS!'
   }
 }
 
 /**
- * Ends the user session by revoking the refresh token.
+ * Ends the user session and revokes the refresh token.
  * POST /api/auth/logout
  */
-export async function logout(): Promise<boolean> {
-  const t = getTokens()
+export async function logout(): Promise<void> {
+  const refreshToken = clearSession()
+  if (!refreshToken) return
   try {
-    if (t?.refreshToken) {
-      await fetch(
-        `${(import.meta.env.VITE_API_URL as string | undefined) || ''}/api/auth/logout`,
-        {
-          method: 'POST',
-          headers: { refresh_token: t.refreshToken },
-        },
-      )
-    }
+    await fetch(`${API_BASE}/api/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    })
   } catch {
-    // best-effort
-  } finally {
-    clearTokens()
+    // best-effort: the session is already gone on this device
   }
-  return true
 }

@@ -1,8 +1,8 @@
 # 🚌 Campus GPS (CGPS) – Frontend
 
-> **Real-Time Campus Transit, Bus Queue Monitoring & Virtual Line Reservation**
+> **Live Bus Stop Queues & Wait Times**
 
-Welcome to the frontend of **Campus GPS (CGPS)**! This web application helps students, faculty, and campus visitors check live bus line queues, see wait times, and reserve virtual queue passes from their phones or laptops without standing out in the cold or heat.
+Welcome to the frontend of **Campus GPS (CGPS)**! This web application helps students, faculty, and campus visitors check live bus line queues, and see how long the wait should be before they head to the stop.
 
 ---
 
@@ -11,37 +11,35 @@ Welcome to the frontend of **Campus GPS (CGPS)**! This web application helps stu
 On large university campuses, catching a shuttle bus can mean waiting in crowded lines with no idea when the next bus will arrive or if it will be full. 
 
 **Campus GPS solves this problem by providing:**
-1. **Live Queue Tracking**: See how many people are waiting at each campus bus stop right now.
-2. **Real-Time Wait Times**: Know exactly when the next shuttle arrives (e.g., in 3 minutes).
-3. **Virtual Queue Passes**: Tap "Join Virtual Queue" to hold your place in line digitally while you study in the library or wait inside.
-4. **Fast, Password-Free Sign In**: Log in instantly with your campus email or Google account—no forgotten passwords!
+1. **Live Queue Levels**: See how busy each campus bus stop is right now.
+2. **Estimated Wait Times**: Worked out from how long earlier passengers really waited.
+3. **Automatic Tracking**: Tap "Start queue" when you reach the stop. Your phone's GPS shows when you board, so there is nothing else to tap.
+4. **One-Click Sign In**: Use your Google account, or look around as a guest.
 
 ---
 
 ## ✨ Features Built So Far
 
-### 1. 🚍 Interactive Campus Transit Dashboard (`/home`)
-- **Live Bus Lines**: Real-time cards for North Campus Shuttle, SciTech Loop, Dorms Express, and Central Metro Link.
-- **Crowd Meters & Bus Capacity**: Visual percentage bars showing how full each bus is (Low, Medium, or High crowd).
-- **Virtual Boarding Pass**: Clicking **"Join Virtual Queue"** generates a digital ticket with your queue number (e.g., `#3 in line`) and estimated arrival time.
-- **Campus Zone Filters**: Easily filter by North Hub, Central Quad, Engineering, or West Dorms.
-- **Upcoming Departures Schedule**: Live arrival timetable with vehicle IDs and on-time status indicators.
-- **Personalized Header**: Shows your display name, role (e.g., Passenger / Student), and a quick **Sign Out** button.
+### 1. 🚍 Bus Stop Queues (`/home`)
+- **Predicted waits**: Each stop shows its predicted wait, how many past waits that is based on, and the crowd level, refreshed every minute. Needs an account. The backend predicts once a stop has 5 completed waits in the last 28 days.
+- **Start queue**: Pick your stop and how busy it looks. The app sends your GPS position about every 5 seconds until the server sees that you boarded or left.
+- **Picks up where it was**: Reloading the page brings the waiting screen back.
+- **Loading screen**: Shown while the server starts. After 2 minutes (5 seconds when the backend is on localhost) you can continue without it.
 
-### 2. 🔐 Seamless Authentication (`/login` & `/signup`)
-- **Instant Login**: Simply enter your campus email and click **Login**—you are authenticated immediately and taken straight to the dashboard!
-- **Display Name Registration**: Create an account with your **Name** and **Email**. A secure verification link is emailed to you.
-- **Google Sign-In / Sign-Up**: One-click authentication with Google.
-- **Automatic Link Verification (`/auth/verify?token=...`)**: Clicking your emailed link automatically verifies your session in the browser.
+> Keep the page open until you board. Phones pause a web page when the screen locks; after 10 minutes without GPS the wait is not counted.
 
-### 3. 🎨 Dark Cyberpunk / Modern Transit Design System
-- **Theme Colors**:
-  - **Deep Space Navy**: `#0a0e27` & `#1a0f35` (sleek dark background)
-  - **Electric Cyan**: `#00d4ff` (primary actions, buttons, and arrival highlights)
-  - **Emerald Green**: `#00ff88` (active status, pulse indicators, available seats)
-  - **Neon Magenta**: `#ff00aa` (crowded bus alerts and notifications)
-  - **Warm Amber**: `#ffd166` (moderate crowd warnings)
-- **Glassmorphism**: Translucent cards with subtle glowing borders and smooth frosted-glass blur effects.
+### Admin screen (`/admin/queue`)
+- **Bus stop positions**: Set where each stop is and its radius. Passengers can only queue at stops that have a position.
+- **Queue records**: Every wait with its status, filtered by stop. Read only.
+
+### 2. 🔐 Sign-in (`/login`)
+- **Continue with Google** is the only way to sign in. The first sign-in creates the account with your Google name.
+- **Change name** on the home page sets another display name. Signing in again keeps it.
+- **Continue as guest** opens the home page without live data.
+
+### 3. 🎨 Design
+- **Light and dark mode**: Light is the default. The button in the header switches, and the choice is remembered.
+- **Colours**: White and grey with one blue. They are variables in `src/index.css`, with a light and a dark value each. Use those in components instead of fixed colours, so that both modes keep working.
 
 ---
 
@@ -84,12 +82,10 @@ Now open your web browser (Chrome, Edge, Safari, Firefox) and go to:
 
 | URL Path | Page | Description |
 |---|---|---|
-| `/` or `/login` | **Sign In (Default Landing)** | The default entry point! Enter your email for instant sign-in, sign in with Google, or click **"Continue as guest"** to proceed without an account. |
-| `/signup` | **Create Account** | Enter your display name and email to register with Campus GPS. |
-| `/home` | **Campus Home Dashboard** | Live bus queues, wait times, virtual pass generator, and departure tables. |
-| `/auth/verify` | **Link Verification** | Automatically validates magic link tokens from incoming emails. |
-
-> **Tip:** Users can switch between Login and Sign Up using the sliding animation button, or click **"Continue as guest"** to explore the dashboard directly!
+| `/` or `/login` | **Sign In (Default Landing)** | Continue with Google, or as a guest. |
+| `/home` | **Campus Home Dashboard** | Live bus queues, wait times and your own queue. |
+| `/admin/queue` | **Admin** | Bus stop positions and queue records. Admins only. |
+| `/auth/callback` | **Google Return** | The backend sends the user here after Google sign-in. |
 
 ---
 
@@ -99,21 +95,30 @@ Now open your web browser (Chrome, Edge, Safari, Firefox) and go to:
 Frontend-CGPS/
 ├── public/                 # Static assets (icons, images)
 ├── src/
-│   ├── pages/
-│   │   ├── HomePage.tsx    # Campus dashboard: live queues, route cards, virtual ticket
-│   │   └── AuthPage.tsx    # Dual-sliding Login & Sign-Up form with Google button
+│   ├── pages/              # HomePage, AuthPage, AdminQueuePage
+│   ├── components/
+│   │   ├── QueuePanel.tsx, StopCard.tsx, PlaceStopForm.tsx
+│   │   ├── SiteHeader.tsx, ThemeToggle.tsx, MessageCard.tsx
+│   │   └── ServerGate.tsx  # Loading screen
+│   ├── hooks/
+│   │   ├── useQueue.ts     # The user's own queue: start, resume, leave, result
+│   │   ├── useForecasts.ts # Crowd level and wait per stop, every minute
+│   │   ├── useServerReady.ts # Waits until the server answers
+│   │   ├── useTheme.ts     # Light or dark mode
+│   │   └── useWakeLock.ts  # Keeps the screen on while waiting
 │   ├── services/
-│   │   └── authService.ts  # Connects the frontend to backend APIs (/api/auth, /api/user, etc.)
+│   │   ├── apiClient.ts    # Fetch wrapper, session and token refresh
+│   │   ├── authService.ts  # Sign-in endpoints
+│   │   ├── queueService.ts # Queue, bus stop and admin endpoints
+│   │   └── queueTracker.ts # Sends GPS over WebSocket while waiting
+│   ├── types/              # Shapes shared with the backend
+│   ├── utils/              # GPS and formatting
 │   ├── styles/
-│   │   ├── auth.css        # Styles for the animated login/signup page and Google button
-│   │   └── home.css        # Styles for the campus dashboard, queue cards, and schedule
-│   ├── utils/
-│   │   └── authValidation.ts # Email and name format checkers
 │   ├── App.tsx             # Main router connecting all pages
 │   ├── main.tsx            # React application startup entry
-│   └── index.css           # Global typography & root variables
+│   └── index.css           # Theme colours, buttons and form controls
 ├── package.json            # Project configuration and libraries (React 19, Vite, TypeScript)
-├── vite.config.ts          # Local server settings & automatic backend proxy
+├── vite.config.ts          # Local server settings
 └── README.md               # This guide!
 ```
 
@@ -121,20 +126,30 @@ Frontend-CGPS/
 
 ## 🔗 How It Connects to the Backend
 
-The frontend is configured with an **automatic proxy** in `vite.config.ts`.
-- When the frontend asks for `/api/...` or `/oauth2/...`, Vite forwards the request to the Spring Boot backend running on `http://localhost:8080`.
-- Session cookies (`JSESSIONID`) are passed securely between the browser and backend automatically (`credentials: "include"`).
+The frontend calls the backend directly, at `VITE_API_URL` (default `http://localhost:8080`). To use another one, put this in `.env.local`:
+
+```bash
+VITE_API_URL=https://your-backend-host
+```
+
+- The WebSocket address is derived from it: `https://host` becomes `wss://host/ws`.
+- The backend's `FRONTEND_URL` must match the address in the browser exactly, including `http`/`https` and the port.
+- Browsers only give GPS to pages on HTTPS or `localhost`. Testing on a phone through `http://192.168...` fails.
+- Signing in returns tokens, kept in `sessionStorage`: they survive a reload, and closing the tab signs the user out. Each tab signs in separately.
 
 ---
 
 ## ❓ Frequently Asked Questions (FAQ)
 
 #### Q: Can I test the dashboard without running the backend?
-**Yes!** The home page includes full interactive mock data. You can join virtual queues, test filters, and browse lines even if the backend isn't started yet.
+Only the pages themselves: click **Continue anyway** on the loading screen. Crowd levels, wait times and queues all come from the backend and need an account.
+
+#### Q: How do I try a queue away from a bus stop?
+In Chrome, open DevTools > More tools > Sensors and enter the coordinates of a stop, as saved on the admin screen.
 
 #### Q: How do I test the backend connection?
 1. Start the backend on port `8080` (see the backend README).
-2. Enter your email on `/login` and click **Login**. You will instantly be logged in and see your account name on the dashboard header!
+2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the backend, then use **Continue with Google** on `/login`. Your name appears in the header.
 
 #### Q: What if I see "Failed to fetch" or "Could not connect"?
 Make sure the backend server is running on `http://localhost:8080`. Check the Backend README for instructions on running it.
