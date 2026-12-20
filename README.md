@@ -27,7 +27,19 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 - **Picks up where it was**: Reloading the page brings the waiting screen back.
 - **Loading screen**: Shown while the server starts. After 2 minutes (5 seconds when the backend is on localhost) you can continue without it.
 
-> Keep the page open until you board. Phones pause a web page when the screen locks; after 10 minutes without GPS the wait is not counted.
+> Keep the app open on screen until you board. Phones give a web app no GPS while the screen is locked. The app keeps the screen on while you queue, and when you come back it sends your position straight away, so the server can usually still work out your wait.
+
+### 📲 Install the app
+- **Android (Chrome):** a pop-up on the home page offers **Install**. Or open Chrome's menu and tap **Install app**.
+- **iPhone and iPad (Safari):** tap **Share**, then **Add to Home Screen**. The pop-up shows these steps.
+- The pop-up is easy to ignore: **Not now** or **×** hides it for 7 days, and it never shows inside the installed app.
+- Built with `vite-plugin-pwa` (`vite.config.ts`). The app icons are in `public/` (`pwa-*.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`, `app-icon.svg`).
+
+### 📴 Offline
+- The installed app opens without internet.
+- **No internet when you start a queue:** it starts anyway and is saved on the phone, with a GPS reading every 5 seconds. As soon as there's a connection it is sent to the server, then deleted from the phone.
+- **Connection lost during a queue:** readings are saved and sent when it comes back.
+- Everything waiting to be sent is in IndexedDB (`cgps-offline`), so it survives closing the app. See `src/services/offlineStore.ts` and `src/services/queueTracker.ts`.
 
 ### Admin screen (`/admin/queue`)
 - **Bus stop positions**: Set where each stop is and its radius. Passengers can only queue at stops that have a position.

@@ -124,7 +124,7 @@ function Waiting({
   forecasts: Forecasts
 }) {
   const buses = currentBuses(view, forecasts)
-  const { record, rerouted, gps } = view
+  const { record, rerouted, gps, offline } = view
   const stopLabel = BUS_STOP_LABELS[record.location]
   const [now, setNow] = useState(() => Date.now())
 
@@ -138,7 +138,7 @@ function Waiting({
       <div className="queue-waiting">
         <div>
           <h2 className="section-title">You're in the queue at {stopLabel}</h2>
-          <p className="hint">Keep this page open until you board.</p>
+          <p className="hint">Keep this app open on screen until you board.</p>
         </div>
         <div className="queue-timer" role="timer">
           {formatElapsed(now - Date.parse(record.timeOfArrival))}
@@ -148,6 +148,11 @@ function Waiting({
         </button>
       </div>
 
+      {offline && (
+        <p className="message" role="status">
+          You're offline. Your location is saved on this phone and sent when you're back online.
+        </p>
+      )}
       {buses?.available === false && (
         <p className="message message-warning" role="status">
           {buses.message}

@@ -19,7 +19,8 @@ export interface ServerReady {
 
 /** Waits for the server, which may need a minute or more to start after being idle. */
 export function useServerReady(): ServerReady {
-  const [opened, setOpened] = useState(false)
+  // No internet: open at once. The app works offline, and a queue can be recorded on the phone
+  const [opened, setOpened] = useState(() => !navigator.onLine)
   const [screen, setScreen] = useState<ServerReady['screen']>('hidden')
 
   useEffect(() => {
@@ -53,7 +54,8 @@ export function useServerReady(): ServerReady {
       }
     }
 
-    void check()
+    // Without internet the app opened at once (see useState below): there is no server to wait for
+    if (navigator.onLine) void check()
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       stopped = true

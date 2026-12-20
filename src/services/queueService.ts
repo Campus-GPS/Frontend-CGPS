@@ -1,6 +1,7 @@
 /** Bus stop and queue endpoints. All need a signed-in user, the admin ones the ADMIN role. */
 
 import { api } from './apiClient'
+import type { OfflineQueue, SavedReading } from './offlineStore'
 import type { BusStop } from '../types/busStops'
 import type {
   Intensity,
@@ -26,6 +27,23 @@ export const startQueue = (location: BusStop, queueIntensity: Intensity, positio
 export const getCurrentQueue = () => api<QueueRecord | null>('GET', '/api/queue/me')
 
 export const leaveQueue = () => api<QueueRecord>('POST', '/api/queue/leave')
+
+/** A queue recorded without internet. Safe to send again: the clientSessionId makes it one record. */
+export const uploadOfflineQueue = (queue: OfflineQueue) =>
+  api<QueueRecord>('POST', '/api/queue/offline', {
+    clientSessionId: queue.clientSessionId,
+    location: queue.location,
+    queueIntensity: queue.queueIntensity,
+    latitude: queue.latitude,
+    longitude: queue.longitude,
+    startedAt: queue.startedAt,
+    readings: queue.readings,
+    sentAt: new Date().toISOString(),
+  })
+
+/** Readings saved while the connection was down. Returns the record as it is now, possibly recovered. */
+export const uploadReadings = (recordId: string, readings: SavedReading[]) =>
+  api<QueueRecord>('POST', '/api/queue/readings', { recordId, readings, sentAt: new Date().toISOString() })
 
 // ── Admin ──────────────────────────────────────────────────────────────────
 

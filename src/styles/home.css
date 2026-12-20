@@ -428,3 +428,80 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Install pop-up: floats at the bottom, no backdrop, so the page stays usable */
+.install-prompt {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 40px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 24px var(--shadow);
+  animation: install-in 0.3s ease-out;
+}
+
+@keyframes install-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-prompt {
+    animation: none;
+  }
+}
+
+.install-icon {
+  flex: none;
+  border-radius: 10px;
+}
+
+.install-text p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.install-text p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.install-share {
+  vertical-align: -3px;
+}
+
+.install-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.install-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.install-close:hover {
+  background: var(--inset);
+}
