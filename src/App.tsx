@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import AuthPage from './pages/AuthPage'
 import HomePage from './pages/HomePage'
 import AdminQueuePage from './pages/AdminQueuePage'
+import LegalPage from './pages/LegalPage'
 import MessageCard from './components/MessageCard'
 import {
   getCurrentUser,
@@ -18,12 +19,16 @@ export type PageRoute =
   | 'home'
   | 'callback'
   | 'admin-queue'
+  | 'privacy'
+  | 'terms'
 
 function routeFromPath(path: string): PageRoute {
   const clean = path.replace(/\/+$/, '')
   if (clean === '/home') return 'home'
   if (clean === '/auth/callback') return 'callback'
   if (clean === '/admin/queue') return 'admin-queue'
+  if (clean === '/privacy') return 'privacy'
+  if (clean === '/terms') return 'terms'
   // Everything else, including the old /signup, opens the sign-in page
   return 'login'
 }
@@ -123,6 +128,17 @@ function App() {
       </MessageCard>
     ) : (
       <MessageCard title="Signing you in">Completing Google sign-in...</MessageCard>
+    )
+  }
+
+  // ── Privacy policy and terms, open to everyone ─────────────
+  if (currentRoute === 'privacy' || currentRoute === 'terms') {
+    return (
+      <LegalPage
+        document={currentRoute}
+        onNavigate={navigate}
+        backTo={currentUser ? '/home' : '/login'}
+      />
     )
   }
 

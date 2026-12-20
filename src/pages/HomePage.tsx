@@ -3,6 +3,7 @@ import { getCampusWelcome } from '../services/authService'
 import type { UserView } from '../services/authService'
 import DisplayName from '../components/DisplayName'
 import InstallPrompt from '../components/InstallPrompt'
+import LegalLinks from '../components/LegalLinks'
 import QueuePanel from '../components/QueuePanel'
 import SiteHeader from '../components/SiteHeader'
 import StopCard from '../components/StopCard'
@@ -215,7 +216,10 @@ export default function HomePage({
         )}
       </main>
 
-      <footer className="page-footer">Campus GPS: live bus stop queues and wait times</footer>
+      <footer className="page-footer">
+        <span>Campus GPS: live bus stop queues and wait times</span>
+        <LegalLinks onNavigate={onNavigate} />
+      </footer>
       <InstallPrompt />
     </div>
   )

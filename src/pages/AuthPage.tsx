@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { LegalLink } from '../components/LegalLinks'
 import ThemeToggle from '../components/ThemeToggle'
 import { getGoogleAuthUrl } from '../services/authService'
 import '../styles/auth.css'
@@ -148,6 +149,18 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
         <button type="button" className="btn" onClick={() => onNavigate('/home')}>
           Continue as guest
         </button>
+
+        <p className="auth-legal">
+          By continuing, you agree to our{' '}
+          <LegalLink to="/terms" onNavigate={onNavigate}>
+            Terms and Conditions
+          </LegalLink>{' '}
+          and{' '}
+          <LegalLink to="/privacy" onNavigate={onNavigate}>
+            Privacy Policy
+          </LegalLink>
+          .
+        </p>
       </main>
     </div>
   )

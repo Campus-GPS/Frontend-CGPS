@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import LegalLinks from '../components/LegalLinks'
 import PlaceStopForm from '../components/PlaceStopForm'
 import SiteHeader from '../components/SiteHeader'
 import { getQueueByBusStop, listQueueRecords } from '../services/queueService'
@@ -223,6 +224,11 @@ export default function AdminQueuePage({ onNavigate, user }: AdminQueuePageProps
           )}
         </section>
       </main>
+
+      <footer className="page-footer">
+        <span>Campus GPS admin</span>
+        <LegalLinks onNavigate={onNavigate} />
+      </footer>
     </div>
   )
 }
