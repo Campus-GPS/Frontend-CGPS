@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getCampusWelcome } from '../services/authService'
 import type { UserView } from '../services/authService'
 import DisplayName from '../components/DisplayName'
-import InstallPrompt, { InstallCard } from '../components/InstallPrompt'
+import InstallPrompt, { InstallBanner } from '../components/InstallPrompt'
 import LegalLinks from '../components/LegalLinks'
 import QueuePanel from '../components/QueuePanel'
 import SiteHeader from '../components/SiteHeader'
@@ -145,6 +145,8 @@ export default function HomePage({
         }
       />
 
+      <InstallBanner />
+
       <main className="page-main">
         <div className="page-intro">
           <h1>{welcomeText}</h1>
@@ -215,7 +217,6 @@ export default function HomePage({
           </section>
         )}
 
-        <InstallCard />
       </main>
 
       <footer className="page-footer">

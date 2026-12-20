@@ -31,29 +31,31 @@ export default function InstallPrompt() {
   )
 }
 
-/** A section on the home page that is always there, for people who closed the pop-up. */
-export function InstallCard() {
+/** A banner across the top of the home page that is always there, for people who closed the pop-up. */
+export function InstallBanner() {
   const { mode, install } = useInstallOptions()
   if (!mode) return null
 
   return (
-    <section className="panel install-card" aria-labelledby="install-card-title">
-      <AppLogo size={56} className="install-icon" />
-      <div className="install-text">
-        <h2 id="install-card-title" className="section-title">
-          {mode === 'installed' ? 'Campus GPS is installed' : 'Use Campus GPS as an app, even offline'}
-        </h2>
-        {mode === 'installed' ? (
-          <p>Open it from your home screen or app list next time.</p>
-        ) : (
-          <InstallSteps mode={mode} />
+    <section className="install-banner" aria-labelledby="install-banner-title">
+      <div className="install-banner-inner">
+        <AppLogo size={40} className="install-icon" />
+        <div className="install-text">
+          <strong id="install-banner-title">
+            {mode === 'installed' ? 'Campus GPS is installed' : 'Install the Campus GPS app to use it offline'}
+          </strong>
+          {mode === 'installed' ? (
+            <p>Open it from your home screen or app list next time.</p>
+          ) : (
+            <InstallSteps mode={mode} />
+          )}
+        </div>
+        {mode === 'button' && (
+          <button type="button" className="btn btn-primary" onClick={() => void install()}>
+            Install app
+          </button>
         )}
       </div>
-      {mode === 'button' && (
-        <button type="button" className="btn btn-primary" onClick={() => void install()}>
-          Install app
-        </button>
-      )}
     </section>
   )
 }

@@ -509,35 +509,40 @@
   background: var(--inset);
 }
 
-/* Always on the home page, for people who closed the pop-up */
-.install-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+/* Banner under the top bar, always on the home page, for people who closed the pop-up */
+.install-banner {
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
 }
 
-.install-card .install-text {
+.install-banner-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 24px;
+}
+
+.install-banner .install-text {
   flex: 1;
 }
 
-.install-card .section-title {
-  margin: 0;
-}
-
-.install-card .install-text p {
-  margin-bottom: 0;
+.install-banner .install-text p {
+  margin: 2px 0 0;
 }
 
 @media (max-width: 560px) {
-  .install-card {
+  .install-banner-inner {
     flex-wrap: wrap;
+    padding: 12px 16px;
   }
 
-  .install-card .install-text {
-    flex-basis: calc(100% - 72px);
+  .install-banner .install-text {
+    flex-basis: calc(100% - 54px);
   }
 
-  .install-card .btn {
+  .install-banner .btn {
     width: 100%;
   }
 }
