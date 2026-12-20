@@ -6,7 +6,6 @@ import { INTENSITY_INFO, MIN_FORECAST_SAMPLES } from '../types/queue'
 interface StopCardProps {
   stop: BusStop
   forecasts: Forecasts
-  signedIn: boolean
   /** The user is waiting here. */
   joined: boolean
   /** Left out when the user cannot start a queue now. */
@@ -17,9 +16,7 @@ interface StopCardProps {
 function describeWait(
   stop: BusStop,
   { status, stops, byStop }: Forecasts,
-  signedIn: boolean,
 ): { wait: string | null; note: string } {
-  if (!signedIn) return { wait: null, note: 'Sign in to see the predicted wait' }
   if (status === 'loading') return { wait: null, note: 'Loading prediction...' }
   if (status === 'ready' && !stops.includes(stop)) return { wait: null, note: 'Stop not set up yet' }
 
@@ -39,8 +36,8 @@ function describeWait(
   }
 }
 
-export default function StopCard({ stop, forecasts, signedIn, joined, onPick }: StopCardProps) {
-  const { wait, note } = describeWait(stop, forecasts, signedIn)
+export default function StopCard({ stop, forecasts, joined, onPick }: StopCardProps) {
+  const { wait, note } = describeWait(stop, forecasts)
   const forecast = forecasts.byStop[stop]
   const crowd = forecast?.queueIntensity ? INTENSITY_INFO[forecast.queueIntensity] : null
   const closed = forecast?.buses?.available === false ? forecast.buses.message : null

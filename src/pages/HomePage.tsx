@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getCampusWelcome } from '../services/authService'
 import type { UserView } from '../services/authService'
 import DisplayName from '../components/DisplayName'
-import InstallPrompt from '../components/InstallPrompt'
+import InstallPrompt, { InstallCard } from '../components/InstallPrompt'
 import LegalLinks from '../components/LegalLinks'
 import QueuePanel from '../components/QueuePanel'
 import SiteHeader from '../components/SiteHeader'
@@ -186,7 +186,6 @@ export default function HomePage({
               key={stop}
               stop={stop}
               forecasts={forecasts}
-              signedIn={currentUser !== null}
               joined={waitingAt === stop}
               onPick={
                 currentUser && queue.view.kind === 'form' ? () => pickStop(stop) : undefined
@@ -200,9 +199,10 @@ export default function HomePage({
         {!currentUser && (
           <section className="panel queue-waiting">
             <div>
-              <h2 className="section-title">Sign in to see live predictions</h2>
+              <h2 className="section-title">Waiting at a stop? Add your queue</h2>
               <p className="hint">
-                Predicted waits, crowd levels and joining a queue need an account.
+                Anyone can see the predicted waits. Sign in to share your wait and how busy the
+                stop is, so the predictions get better for everyone.
               </p>
             </div>
             <button
@@ -214,6 +214,8 @@ export default function HomePage({
             </button>
           </section>
         )}
+
+        <InstallCard />
       </main>
 
       <footer className="page-footer">

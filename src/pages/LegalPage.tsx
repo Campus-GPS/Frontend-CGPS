@@ -64,7 +64,7 @@ function PrivacyPolicy() {
         </li>
       </ul>
       <p>
-        Guests who do not sign in can see stop information, but we collect no account or location
+        Guests who do not sign in can see stops and predicted waits, but we collect no account or location
         data from them.
       </p>
 

@@ -1,4 +1,6 @@
-import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { useInstallOptions, useInstallPrompt } from '../hooks/useInstallPrompt'
+import type { InstallMode } from '../hooks/useInstallPrompt'
+import AppLogo from './AppLogo'
 
 /** A small card at the bottom of the home page that offers the app. It never blocks anything and is easy to close. */
 export default function InstallPrompt() {
@@ -7,17 +9,10 @@ export default function InstallPrompt() {
 
   return (
     <aside className="install-prompt" aria-label="Install the app">
-      <img className="install-icon" src="/pwa-192x192.png" alt="" width="44" height="44" />
+      <AppLogo size={44} className="install-icon" />
       <div className="install-text">
         <strong>Get the Campus GPS app</strong>
-        {mode === 'button' ? (
-          <p>Install it on your phone for quick access. It keeps your queue even without internet.</p>
-        ) : (
-          <p>
-            Tap <ShareIcon /> <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It keeps your queue
-            even without internet.
-          </p>
-        )}
+        <InstallSteps mode={mode} />
         <div className="install-actions">
           {mode === 'button' && (
             <button type="button" className="btn btn-primary" onClick={install}>
@@ -34,6 +29,54 @@ export default function InstallPrompt() {
       </button>
     </aside>
   )
+}
+
+/** A section on the home page that is always there, for people who closed the pop-up. */
+export function InstallCard() {
+  const { mode, install } = useInstallOptions()
+  if (!mode) return null
+
+  return (
+    <section className="panel install-card" aria-labelledby="install-card-title">
+      <AppLogo size={56} className="install-icon" />
+      <div className="install-text">
+        <h2 id="install-card-title" className="section-title">
+          {mode === 'installed' ? 'Campus GPS is installed' : 'Use Campus GPS as an app, even offline'}
+        </h2>
+        {mode === 'installed' ? (
+          <p>Open it from your home screen or app list next time.</p>
+        ) : (
+          <InstallSteps mode={mode} />
+        )}
+      </div>
+      {mode === 'button' && (
+        <button type="button" className="btn btn-primary" onClick={() => void install()}>
+          Install app
+        </button>
+      )}
+    </section>
+  )
+}
+
+function InstallSteps({ mode }: { mode: Exclude<InstallMode, 'installed'> }) {
+  const offline = 'It opens straight from your home screen and keeps your queue even without internet.'
+
+  if (mode === 'ios') {
+    return (
+      <p>
+        Tap <ShareIcon /> <strong>Share</strong>, then <strong>Add to Home Screen</strong>. {offline}
+      </p>
+    )
+  }
+  if (mode === 'manual') {
+    return (
+      <p>
+        Open your browser menu <strong>⋮</strong>, then choose <strong>Install app</strong> or{' '}
+        <strong>Add to Home screen</strong>. {offline}
+      </p>
+    )
+  }
+  return <p>Install it on your phone for quick access. {offline}</p>
 }
 
 /** The iOS share symbol, so people know which button to look for. */

@@ -508,3 +508,36 @@
 .install-close:hover {
   background: var(--inset);
 }
+
+/* Always on the home page, for people who closed the pop-up */
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.install-card .install-text {
+  flex: 1;
+}
+
+.install-card .section-title {
+  margin: 0;
+}
+
+.install-card .install-text p {
+  margin-bottom: 0;
+}
+
+@media (max-width: 560px) {
+  .install-card {
+    flex-wrap: wrap;
+  }
+
+  .install-card .install-text {
+    flex-basis: calc(100% - 72px);
+  }
+
+  .install-card .btn {
+    width: 100%;
+  }
+}

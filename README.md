@@ -32,7 +32,8 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 ### 📲 Install the app
 - **Android (Chrome):** a pop-up on the home page offers **Install**. Or open Chrome's menu and tap **Install app**.
 - **iPhone and iPad (Safari):** tap **Share**, then **Add to Home Screen**. The pop-up shows these steps.
-- The pop-up is easy to ignore: **Not now** or **×** hides it for 7 days, and it never shows inside the installed app.
+- The pop-up is easy to ignore: **Not now** or **×** hides it until the app is opened again, and it never shows inside the installed app.
+- The home page also has a "Use Campus GPS as an app" card that stays there, with the same install button or steps.
 - Built with `vite-plugin-pwa` (`vite.config.ts`). The app icons are in `public/` (`pwa-*.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`, `app-icon.svg`).
 
 ### 📴 Offline
@@ -48,7 +49,7 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 ### 2. 🔐 Sign-in (`/login`)
 - **Continue with Google** is the only way to sign in. The first sign-in creates the account with your Google name.
 - **Change name** on the home page sets another display name. Signing in again keeps it.
-- **Continue as guest** opens the home page without live data.
+- **Continue as guest** opens the home page with the predicted waits. Joining a queue needs an account.
 
 ### 3. 🎨 Design
 - **Light and dark mode**: Light is the default. The button in the header switches, and the choice is remembered.

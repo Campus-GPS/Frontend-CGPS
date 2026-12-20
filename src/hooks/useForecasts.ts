@@ -16,12 +16,14 @@ export interface Forecasts {
 
 const LOADING: Forecasts = { status: 'loading', stops: [], byStop: {}, requestedAt: 0 }
 
-/** Fetches every stop's forecast about once a minute while the page is visible. */
+/**
+ * Fetches every stop's forecast about once a minute while the page is visible. Guests can read them too.
+ * userId only restarts the fetching when someone signs in or out.
+ */
 export function useForecasts(userId: string | undefined): Forecasts {
   const [forecasts, setForecasts] = useState<Forecasts>(LOADING)
 
   useEffect(() => {
-    if (!userId) return
     let active = true
 
     async function refresh() {
