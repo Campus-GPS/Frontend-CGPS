@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useServerReady } from '../hooks/useServerReady'
+import AppLogo from './AppLogo'
 import '../styles/gate.css'
 
 /**
@@ -16,7 +17,10 @@ export default function ServerGate({ children }: { children: ReactNode }) {
         <div className="server-gate">
           {screen !== 'hidden' && (
             <div className="gate-content" role="status">
-              <div className="gate-logo">Campus GPS</div>
+              <div className="gate-logo">
+                <AppLogo size={72} />
+                Campus GPS
+              </div>
               <div className="gate-bar" aria-hidden="true" />
               <p>
                 {screen === 'slow'

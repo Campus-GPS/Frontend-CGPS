@@ -84,3 +84,16 @@
   gap: 10px;
   margin-top: 8px;
 }
+
+.auth-logo {
+  align-self: center;
+  border-radius: 22%;
+}
+
+.auth-card .auth-logo + h1 {
+  text-align: center;
+}
+
+.auth-card .auth-logo ~ .auth-card-text {
+  text-align: center;
+}

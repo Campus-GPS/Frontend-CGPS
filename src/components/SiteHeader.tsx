@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { UserView } from '../types/auth'
+import AppLogo from './AppLogo'
 import ThemeToggle from './ThemeToggle'
 
 interface SiteHeaderProps {
@@ -18,6 +19,7 @@ export default function SiteHeader({ user, onHome, nav, actions }: SiteHeaderPro
     <header className="site-header">
       <div className="site-header-inner">
         <button type="button" className="site-brand" onClick={onHome}>
+          <AppLogo size={30} />
           Campus GPS
         </button>
         <nav className="site-nav">{nav}</nav>

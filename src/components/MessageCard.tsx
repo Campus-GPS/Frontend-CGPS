@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import AppLogo from './AppLogo'
 import '../styles/auth.css'
 
 interface MessageCardProps {
@@ -12,6 +13,7 @@ export default function MessageCard({ title, children, action }: MessageCardProp
   return (
     <div className="auth-page">
       <main className="auth-card">
+        <AppLogo size={48} className="auth-logo" />
         <h1>{title}</h1>
         <p className="auth-card-text" role="status">
           {children}

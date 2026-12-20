@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import LegalLinks, { LegalLink } from '../components/LegalLinks'
+import AppLogo from '../components/AppLogo'
 import ThemeToggle from '../components/ThemeToggle'
 
 export type LegalDocument = 'privacy' | 'terms'
@@ -272,6 +273,10 @@ export default function LegalPage({ document, onNavigate, backTo }: LegalPagePro
         <button type="button" className="btn" onClick={() => onNavigate(backTo)}>
           ← Back
         </button>
+        <span className="legal-brand">
+          <AppLogo size={28} />
+          Campus GPS
+        </span>
         <ThemeToggle />
       </header>
 

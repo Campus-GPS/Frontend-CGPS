@@ -89,6 +89,9 @@
 }
 
 .site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 0;
   border: none;
   background: none;

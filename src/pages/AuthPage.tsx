@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AppLogo from '../components/AppLogo'
 import { LegalLink } from '../components/LegalLinks'
 import ThemeToggle from '../components/ThemeToggle'
 import { getGoogleAuthUrl } from '../services/authService'
@@ -126,6 +127,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
       <ThemeToggle />
 
       <main className="auth-card">
+        <AppLogo size={64} className="auth-logo" />
         <h1>Campus GPS</h1>
         <p className="auth-card-text">
           See how long the wait is at each campus bus stop before you head there.
