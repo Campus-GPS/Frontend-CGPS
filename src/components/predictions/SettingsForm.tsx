@@ -344,7 +344,7 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
 
           <Section
             title="Events"
-            hint="Matriculation, convocation, a concert: every stop is busy, so the crowd stays within the two levels below and waits are longer. An event during a break counts as an event. The app corrects this when enough people report during events."
+            hint="Matriculation, convocation, a concert: at the stops you tick, the crowd stays within the two levels below and waits are longer, even during a break. Other stops carry on as usual. The app corrects this when enough people report during events."
           >
             {draft.events.map((event, index) => {
               const update = (part: Partial<typeof event>) => change({ events: replaced(draft.events, index, part) })
@@ -362,6 +362,22 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
                     <TextInput label="Until" type="time" value={event.until.slice(0, 5)} onChange={(until) => update({ until })} />
                     <RemoveButton what={event.name} onClick={() => change({ events: without(draft.events, index) })} />
                   </div>
+                  <div className="day-picker" role="group" aria-label="Bus stops it affects">
+                    {ALL_BUS_STOPS.map((stop) => (
+                      <label key={stop}>
+                        <input
+                          type="checkbox"
+                          checked={event.stops.includes(stop)}
+                          onChange={() =>
+                            update({
+                              stops: ALL_BUS_STOPS.filter((s) => (s === stop ? !event.stops.includes(s) : event.stops.includes(s))),
+                            })
+                          }
+                        />
+                        {stopName(stop)}
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               )
             })}
@@ -369,7 +385,12 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               type="button"
               className="btn"
               onClick={() =>
-                change({ events: [...draft.events, { name: '', start: today, end: today, from: '06:00', until: '22:00' }] })
+                change({
+                  events: [
+                    ...draft.events,
+                    { name: '', start: today, end: today, from: '06:00', until: '22:00', stops: ['campus-gate', 'sub-bus-stop'] },
+                  ],
+                })
               }
             >
               Add an event

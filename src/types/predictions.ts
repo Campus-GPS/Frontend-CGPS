@@ -62,13 +62,14 @@ export interface Holiday {
   end: string
 }
 
-/** Every day from start to end, between these times. */
+/** Every day from start to end, between these times, at these stops. */
 export interface CampusEvent {
   name: string
   start: string
   end: string
   from: string // "06:00" in campus time
   until: string
+  stops: BusStop[]
 }
 
 /** How busy stops usually are, until enough people have reported on such days. */
