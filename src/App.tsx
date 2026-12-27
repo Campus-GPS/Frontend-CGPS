@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import AuthPage from './pages/AuthPage'
 import HomePage from './pages/HomePage'
-import AdminQueuePage from './pages/AdminQueuePage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
+import AdminLogsPage from './pages/AdminLogsPage'
+import AdminSettingsPage from './pages/AdminSettingsPage'
 import LegalPage from './pages/LegalPage'
 import MessageCard from './components/MessageCard'
 import {
@@ -18,7 +20,9 @@ export type PageRoute =
   | 'login'
   | 'home'
   | 'callback'
-  | 'admin-queue'
+  | 'admin-dashboard'
+  | 'admin-logs'
+  | 'admin-settings'
   | 'privacy'
   | 'terms'
 
@@ -26,7 +30,9 @@ function routeFromPath(path: string): PageRoute {
   const clean = path.replace(/\/+$/, '')
   if (clean === '/home') return 'home'
   if (clean === '/auth/callback') return 'callback'
-  if (clean === '/admin/queue') return 'admin-queue'
+  if (clean === '/admin') return 'admin-dashboard'
+  if (clean === '/admin/logs' || clean === '/admin/queue') return 'admin-logs' // queue: the old address
+  if (clean === '/admin/settings') return 'admin-settings'
   if (clean === '/privacy') return 'privacy'
   if (clean === '/terms') return 'terms'
   // Everything else, including the old /signup, opens the sign-in page
@@ -61,7 +67,7 @@ function App() {
       onSessionExpired(() => {
         setCurrentUser(null)
         const route = routeFromPath(window.location.pathname)
-        if (route === 'home' || route === 'admin-queue') navigate('/login')
+        if (route === 'home' || route.startsWith('admin-')) navigate('/login')
       }),
     [],
   )
@@ -142,8 +148,12 @@ function App() {
     )
   }
 
-  // ── Admin Queue page (guarded) ─────────────────────────────
-  if (currentRoute === 'admin-queue') {
+  // ── Admin pages (guarded) ──────────────────────────────────
+  if (
+    currentRoute === 'admin-dashboard' ||
+    currentRoute === 'admin-logs' ||
+    currentRoute === 'admin-settings'
+  ) {
     if (currentUser?.role !== 'ADMIN') {
       return (
         <MessageCard
@@ -161,7 +171,12 @@ function App() {
       )
     }
 
-    return <AdminQueuePage onNavigate={navigate} user={currentUser} />
+    const AdminPage = {
+      'admin-dashboard': AdminDashboardPage,
+      'admin-logs': AdminLogsPage,
+      'admin-settings': AdminSettingsPage,
+    }[currentRoute]
+    return <AdminPage onNavigate={navigate} user={currentUser} />
   }
 
   // ── Home page ──────────────────────────────────────────────

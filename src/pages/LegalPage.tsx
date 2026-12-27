@@ -12,7 +12,7 @@ interface LegalPageProps {
   backTo: string
 }
 
-const UPDATED = '20 December 2026'
+const UPDATED = '27 December 2026'
 const CONTACT_URL = 'https://github.com/Campus-GPS'
 
 function Contact() {
@@ -220,7 +220,8 @@ function Terms({ onNavigate }: { onNavigate: (path: string) => void }) {
 
       <h2>Admins</h2>
       <p>
-        Admin accounts can manage bus stops and view queue records. Admins must use this access
+        Admin accounts can manage bus stops and view queue records, including the display name of
+        the person who recorded each one. Admins must use this access
         only to run Campus GPS, and must not share other users' information.
       </p>
 

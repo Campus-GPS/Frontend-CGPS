@@ -42,9 +42,11 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 - **Connection lost during a queue:** readings are saved and sent when it comes back.
 - Everything waiting to be sent is in IndexedDB (`cgps-offline`), so it survives closing the app. See `src/services/offlineStore.ts` and `src/services/queueTracker.ts`.
 
-### Admin screen (`/admin/queue`)
+### Admin screens
+- **Dashboard** (`/admin`): What is going on now, then charts of waits, crowds and prediction accuracy, filtered by day, hours and time gap. Also the PDF report.
+- **Passenger logs** (`/admin/logs`): Every wait with the passenger's name and how it ended, filtered by stop. Read only.
+- **Settings** (`/admin/settings`): What the predictions start from, the email report, and the bus stop positions below.
 - **Bus stop positions**: Set where each stop is and its radius. Passengers can only queue at stops that have a position.
-- **Queue records**: Every wait with its status, filtered by stop. Read only.
 
 ### 2. 🔐 Sign-in (`/login`)
 - **Continue with Google** is the only way to sign in. The first sign-in creates the account with your Google name.
@@ -98,7 +100,9 @@ Now open your web browser (Chrome, Edge, Safari, Firefox) and go to:
 |---|---|---|
 | `/` or `/login` | **Sign In (Default Landing)** | Continue with Google, or as a guest. |
 | `/home` | **Campus Home Dashboard** | Live bus queues, wait times and your own queue. |
-| `/admin/queue` | **Admin** | Bus stop positions and queue records. Admins only. |
+| `/admin` | **Admin dashboard** | Charts and prediction accuracy. Admins only. |
+| `/admin/logs` | **Passenger logs** | Queue records with names. Admins only. |
+| `/admin/settings` | **Admin settings** | Predictions, email report and bus stop positions. Admins only. |
 | `/auth/callback` | **Google Return** | The backend sends the user here after Google sign-in. |
 
 ---

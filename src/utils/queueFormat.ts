@@ -1,10 +1,15 @@
-import type { QueueRecord } from '../types/queue'
+import type { QueueRecord, WaitRange } from '../types/queue'
 
 /** Whole minutes between arrival and departure, or null while there is no departure. */
 export function waitedMinutes(record: QueueRecord): number | null {
   if (!record.timeOfDeparture) return null
   const ms = Date.parse(record.timeOfDeparture) - Date.parse(record.timeOfArrival)
   return Math.max(0, Math.round(ms / 60_000))
+}
+
+/** "15–36 min", or one number when both ends round to the same. */
+export function formatRange({ lowMinutes: low, highMinutes: high }: WaitRange): string {
+  return low === high ? `~${low} min` : `${low}–${high} min`
 }
 
 export function formatMinutes(minutes: number): string {

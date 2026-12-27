@@ -1,47 +1,39 @@
 import type { Forecasts } from '../hooks/useForecasts'
 import { BUS_STOP_LABELS } from '../types/busStops'
 import type { BusStop } from '../types/busStops'
-import { INTENSITY_INFO, MIN_FORECAST_SAMPLES } from '../types/queue'
+import type { StopAccuracy } from '../types/predictions'
+import { formatRange } from '../utils/queueFormat'
+import CrowdBar from './CrowdBar'
 
 interface StopCardProps {
   stop: BusStop
   forecasts: Forecasts
+  /** Missing while loading, and when it could not load. */
+  accuracy?: StopAccuracy
   /** The user is waiting here. */
   joined: boolean
   /** Left out when the user cannot start a queue now. */
   onPick?: () => void
 }
 
-/** The predicted wait, and what it is based on or why there is none. */
-function describeWait(
-  stop: BusStop,
-  { status, stops, byStop }: Forecasts,
-): { wait: string | null; note: string } {
-  if (status === 'loading') return { wait: null, note: 'Loading prediction...' }
-  if (status === 'ready' && !stops.includes(stop)) return { wait: null, note: 'Stop not set up yet' }
+/** The predicted wait, or why there is none. */
+function describeWait(stop: BusStop, { status, stops, byStop }: Forecasts): { text: string; known: boolean } {
+  if (status === 'loading') return { text: 'Loading...', known: false }
+  if (status === 'ready' && !stops.includes(stop)) return { text: 'Stop not set up yet', known: false }
 
   const forecast = byStop[stop]
-  if (!forecast) return { wait: null, note: 'Could not load, trying again' }
+  if (!forecast) return { text: 'Could not load, trying again', known: false }
 
-  const { estimatedWaitMinutes: minutes, sampleSize } = forecast
-  if (minutes === null) {
-    return {
-      wait: 'No prediction yet',
-      note: `${sampleSize} of ${MIN_FORECAST_SAMPLES} waits recorded`,
-    }
-  }
-  return {
-    wait: minutes < 1 ? '< 1 min' : `~${minutes} min`,
-    note: `Based on ${sampleSize} past waits`,
-  }
+  const { estimatedWaitMinutes: minutes, range } = forecast
+  if (minutes === null) return { text: 'No prediction yet', known: false }
+  if (range) return { text: formatRange(range), known: true }
+  return { text: minutes < 1 ? '< 1 min' : `~${minutes} min`, known: true }
 }
 
-export default function StopCard({ stop, forecasts, joined, onPick }: StopCardProps) {
-  const { wait, note } = describeWait(stop, forecasts)
+export default function StopCard({ stop, forecasts, accuracy, joined, onPick }: StopCardProps) {
+  const wait = describeWait(stop, forecasts)
   const forecast = forecasts.byStop[stop]
-  const crowd = forecast?.queueIntensity ? INTENSITY_INFO[forecast.queueIntensity] : null
   const closed = forecast?.buses?.available === false ? forecast.buses.message : null
-  const hasNumber = forecast != null && forecast.estimatedWaitMinutes !== null
   const notPlaced = forecasts.status === 'ready' && !forecasts.stops.includes(stop)
 
   return (
@@ -53,26 +45,20 @@ export default function StopCard({ stop, forecasts, joined, onPick }: StopCardPr
           <p className="stop-closed">{closed}</p>
         ) : (
           <div className="stop-wait">
-            <span className="stop-wait-label">Predicted wait</span>
-            <span className={`stop-wait-value ${hasNumber ? '' : 'is-empty'}`}>{wait ?? '—'}</span>
-            <span className="stop-wait-note">{note}</span>
+            <span className={`stop-wait-value ${wait.known ? '' : 'is-empty'}`}>{wait.text}</span>
             {forecast?.serviceStatus === 'ENDING' && forecast.buses && (
               <span className="stop-ending">{forecast.buses.message}</span>
             )}
           </div>
         )}
 
-        {forecast && (
-          <div className="stop-crowd">
-            {crowd ? (
-              <>
-                <span className={`badge crowd-${crowd.level}`}>{crowd.label}</span>
-                <span>{crowd.people}</span>
-              </>
-            ) : (
-              <span>No recent reports</span>
-            )}
-          </div>
+        {forecast && !closed && <CrowdBar crowd={forecast.queueIntensity} />}
+
+        {accuracy && (
+          <p className="stop-accuracy">
+            <span>Prediction accuracy</span>
+            <strong>{accuracy.insideRangePercent === null ? 'Still learning' : `${accuracy.insideRangePercent}%`}</strong>
+          </p>
         )}
       </div>
 

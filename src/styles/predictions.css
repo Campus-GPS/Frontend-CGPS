@@ -1,0 +1,164 @@
+/* Admin dashboard and settings, and the accuracy note on the home page. Tables and buttons come from admin.css */
+progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.accuracy-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.accuracy-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* These tables compare columns, so on phones they scroll sideways instead of turning into cards */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll .admin-table {
+  min-width: 520px;
+}
+
+.sub-title {
+  margin: 28px 0 8px;
+  font-size: 16px;
+}
+
+.observations {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.more {
+  margin-top: 20px;
+}
+
+.more summary,
+.settings-section summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+/* Chart */
+.error-chart {
+  margin: 0;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chart-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.chart-legend .legend-median::before {
+  background: var(--warning);
+}
+
+.chart-grid {
+  stroke: var(--border);
+}
+
+.chart-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.chart-model {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+
+.chart-median {
+  stroke: var(--warning);
+  fill: var(--warning);
+}
+
+.error-chart polyline {
+  fill: none;
+  stroke-width: 2;
+}
+
+/* Settings */
+.settings-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.settings-item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.settings-item legend {
+  padding: 0 6px;
+  font-weight: 500;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+}
+
+.settings-remove {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.day-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.day-picker label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}

@@ -262,13 +262,6 @@
   margin: 14px 0;
 }
 
-.stop-wait-label,
-.stop-wait-note,
-.stop-crowd {
-  color: var(--muted);
-  font-size: 14px;
-}
-
 .stop-wait-value {
   font-size: 36px;
   line-height: 48px;
@@ -291,12 +284,20 @@
   font-weight: 500;
 }
 
-.stop-crowd {
+.stop-accuracy {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 28px;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stop-accuracy strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .badge {
@@ -308,21 +309,6 @@
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
-}
-
-.crowd-low {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.crowd-medium {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.crowd-high {
-  background: var(--danger-soft);
-  color: var(--danger);
 }
 
 .done-note {

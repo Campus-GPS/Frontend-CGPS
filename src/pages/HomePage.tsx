@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCampusWelcome } from '../services/authService'
 import type { UserView } from '../services/authService'
+import AccuracyNote from '../components/AccuracyNote'
 import DisplayName from '../components/DisplayName'
 import InstallPrompt, { InstallBanner } from '../components/InstallPrompt'
 import LegalLinks from '../components/LegalLinks'
@@ -8,10 +9,12 @@ import QueuePanel from '../components/QueuePanel'
 import SiteHeader from '../components/SiteHeader'
 import StopCard from '../components/StopCard'
 import { useForecasts } from '../hooks/useForecasts'
+import { usePublicAccuracy } from '../hooks/usePublicAccuracy'
 import type { QueueController } from '../hooks/useQueue'
 import { ALL_BUS_STOPS, BUS_STOP_LABELS } from '../types/busStops'
 import type { BusStop } from '../types/busStops'
 import '../styles/home.css'
+import '../styles/predictions.css'
 
 interface HomePageProps {
   onNavigate: (path: string) => void
@@ -33,6 +36,7 @@ export default function HomePage({
   const [routesMenuOpen, setRoutesMenuOpen] = useState(false)
   const [selectedStop, setSelectedStop] = useState<BusStop>(ALL_BUS_STOPS[0])
   const forecasts = useForecasts(currentUser?.id)
+  const accuracy = usePublicAccuracy()
 
   // The backend greets people by name, so ask again when it changes
   const displayName = currentUser?.displayName
@@ -124,7 +128,7 @@ export default function HomePage({
         actions={
           <>
             {currentUser?.role === 'ADMIN' && (
-              <button type="button" className="btn" onClick={() => onNavigate('/admin/queue')}>
+              <button type="button" className="btn" onClick={() => onNavigate('/admin')}>
                 Admin
               </button>
             )}
@@ -188,6 +192,7 @@ export default function HomePage({
               key={stop}
               stop={stop}
               forecasts={forecasts}
+              accuracy={accuracy?.stops?.find(({ location }) => location === stop)}
               joined={waitingAt === stop}
               onPick={
                 currentUser && queue.view.kind === 'form' ? () => pickStop(stop) : undefined
@@ -195,6 +200,8 @@ export default function HomePage({
             />
           ))}
         </div>
+
+        {accuracy && <AccuracyNote accuracy={accuracy} />}
 
         {!queueFirst && queuePanel}
 

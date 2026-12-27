@@ -1,4 +1,7 @@
-/* Admin page. The page frame, panels and badges come from home.css */
+/* Admin pages. The page frame, panels and badges come from home.css */
+.admin-nav {
+  margin-bottom: 24px;
+}
 .panel-header {
   display: flex;
   align-items: center;
@@ -38,19 +41,6 @@
 .records-tools .control {
   width: auto;
   min-height: 40px;
-  font-size: 14px;
-}
-
-.toast {
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  z-index: 500;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: 0 8px 24px var(--shadow);
   font-size: 14px;
 }
 
@@ -150,11 +140,5 @@
 
   .mobile-records-list {
     display: flex;
-  }
-
-  .toast {
-    top: 72px;
-    right: 16px;
-    left: 16px;
   }
 }

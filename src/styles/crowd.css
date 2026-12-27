@@ -1,0 +1,43 @@
+/* The crowd bar, on the passenger cards and the admin dashboard. The colours are in index.css */
+.crowd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crowd-bar {
+  display: flex;
+  gap: 3px;
+}
+
+.crowd-bar span {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.crowd-level-1 .is-on {
+  background: var(--crowd-1);
+}
+
+.crowd-level-2 .is-on {
+  background: var(--crowd-2);
+}
+
+.crowd-level-3 .is-on {
+  background: var(--crowd-3);
+}
+
+.crowd-level-4 .is-on {
+  background: var(--crowd-4);
+}
+
+.crowd-level-5 .is-on {
+  background: var(--crowd-5);
+}
+
+.crowd-text {
+  color: var(--muted);
+  font-size: 14px;
+}

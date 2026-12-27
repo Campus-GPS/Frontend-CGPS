@@ -18,6 +18,12 @@
   --warning-soft: #fbf0dc;
   --danger: #b3261e;
   --danger-soft: #fbe9e7;
+  /* Crowd, from empty to packed. The same in dark mode */
+  --crowd-1: #0aac23;
+  --crowd-2: #9bbf1e;
+  --crowd-3: #fbb315;
+  --crowd-4: #f0803c;
+  --crowd-5: #dc3c3d;
   --backdrop: rgba(20, 22, 26, 0.45);
   --shadow: rgba(20, 22, 26, 0.12);
 

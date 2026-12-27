@@ -7,6 +7,7 @@ import type {
   Intensity,
   Position,
   QueueForecast,
+  QueueLog,
   QueueRecord,
   StartQueueResponse,
   Stop,
@@ -50,9 +51,7 @@ export const uploadReadings = (recordId: string, readings: SavedReading[]) =>
 export const placeStop = (name: BusStop, place: Omit<Stop, 'name'>) =>
   api<Stop>('PUT', `/api/admin/locations/${name}`, place)
 
-export const listQueueRecords = () => api<QueueRecord[]>('GET', '/api/admin/queue')
+export const listQueueLogs = () => api<QueueLog[]>('GET', '/api/admin/queue')
 
-export const getQueueRecord = (id: string) => api<QueueRecord>('GET', `/api/admin/queue/${id}`)
-
-export const getQueueByBusStop = (stop: BusStop) =>
-  api<QueueRecord[]>('GET', `/api/admin/queue/bus-stop/${stop}`)
+export const listQueueLogsAt = (stop: BusStop) =>
+  api<QueueLog[]>('GET', `/api/admin/queue/bus-stop/${stop}`)

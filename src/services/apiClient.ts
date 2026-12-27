@@ -141,6 +141,16 @@ async function refresh(refreshToken: string): Promise<string> {
  * an error, and fetch's own TypeError when it cannot be reached.
  */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await request(method, path, body)
+  return (res.status === 204 ? null : await res.json()) as T
+}
+
+/** Downloads a file, such as a PDF. Throws like api(). */
+export async function apiFile(path: string): Promise<Blob> {
+  return (await request('GET', path)).blob()
+}
+
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
   const send = (token: string | null) =>
     fetch(API_BASE + path, {
       method,
@@ -160,7 +170,7 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     const problem = (await res.json().catch(() => null)) as { detail?: string } | null
     throw new ApiError(res.status, problem?.detail ?? 'Something went wrong')
   }
-  return (res.status === 204 ? null : await res.json()) as T
+  return res
 }
 
 /** Whether the server is up. A server that is starting may hold the request, fail it or answer 5xx. */

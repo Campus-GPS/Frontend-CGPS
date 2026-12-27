@@ -13,13 +13,13 @@ export type Intensity = (typeof INTENSITIES)[number]
 /** Only the value is sent. The ranges make everyone judge a crowd the same way. */
 export const INTENSITY_INFO: Record<
   Intensity,
-  { label: string; people: string; level: 'low' | 'medium' | 'high' }
+  { label: string; people: string }
 > = {
-  'no-queue': { label: 'No crowd', people: '0–6 people', level: 'low' },
-  'low-queue': { label: 'Low crowd', people: '7–13 people', level: 'low' },
-  'medium-queue': { label: 'Medium crowd', people: '14–40 people', level: 'medium' },
-  'high-queue': { label: 'High crowd', people: '41–90 people', level: 'high' },
-  'extreme-queue': { label: 'Extreme crowd', people: '91 or more', level: 'high' },
+  'no-queue': { label: 'No crowd', people: '0–6 people' },
+  'low-queue': { label: 'Low crowd', people: '7–13 people' },
+  'medium-queue': { label: 'Medium crowd', people: '14–40 people' },
+  'high-queue': { label: 'High crowd', people: '41–90 people' },
+  'extreme-queue': { label: 'Extreme crowd', people: '91 or more' },
 }
 
 export type QueueStatus = 'WAITING' | 'BOARDED' | 'LEFT' | 'SIGNAL_LOST'
@@ -36,6 +36,11 @@ export interface QueueRecord {
   status: QueueStatus
   timeOfArrival: string // ISO date in UTC
   timeOfDeparture: string | null // null while WAITING and when SIGNAL_LOST
+}
+
+/** A record as admins see it, with who waited. */
+export interface QueueLog extends QueueRecord {
+  passenger: string | null // display name; null when they have none
 }
 
 /** Whether buses run now, in campus time. The message is ready to show. */
@@ -55,14 +60,18 @@ export interface Stop extends Position {
   radiusMeter: number
 }
 
+/** 8 out of 10 waits should fall inside it. */
+export interface WaitRange {
+  lowMinutes: number
+  highMinutes: number
+}
+
 export interface QueueForecast {
   location: BusStop
   queueIntensity: Intensity | null // null: nobody reported in the last 15 minutes
   serviceStatus?: 'RUNNING' | 'ENDING' | 'CLOSED' // ENDING: the wait goes past the last bus
   buses?: BusAvailability // both missing on backends from before the service hours
-  estimatedWaitMinutes: number | null // null: CLOSED, or not enough history yet
-  sampleSize: number // how many past waits were found
+  estimatedWaitMinutes: number | null // the most likely wait; null: CLOSED, or no trained model yet
+  sampleSize: number // how many past waits the model learned from
+  range?: WaitRange | null // missing on backends from before the learned model
 }
-
-/** How many past waits the backend needs before it predicts (MIN_SAMPLES in QueuePredictionService). */
-export const MIN_FORECAST_SAMPLES = 5
