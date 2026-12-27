@@ -92,7 +92,7 @@ function PrivacyPolicy() {
       <p>
         If you lose internet while in a queue, the app keeps your recent positions on your phone
         and sends them when you are back online. They are deleted from your phone once our server
-        has received them, or when you leave the queue. While a queue is active, your latest
+        has received them, or when you end the queue. While a queue is active, your latest
         position is held on our server for up to an hour so that a dropped connection does not
         lose your wait.
       </p>

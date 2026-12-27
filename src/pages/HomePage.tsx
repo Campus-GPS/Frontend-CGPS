@@ -55,7 +55,7 @@ export default function HomePage({
   )
   const waitingAt = queue.view.kind === 'waiting' ? queue.view.record.location : null
   // Once in a queue, the user's own wait matters more than the predictions
-  const queueFirst = queue.view.kind === 'waiting' || queue.view.kind === 'closed'
+  const queueFirst = ['waiting', 'saved', 'closed'].includes(queue.view.kind)
 
   function pickStop(stop: BusStop) {
     setSelectedStop(stop)

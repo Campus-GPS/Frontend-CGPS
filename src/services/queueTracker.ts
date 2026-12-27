@@ -1,6 +1,7 @@
 /**
  * Streams the passenger's GPS position over STOMP/WebSocket while their queue record is open, and reports
- * when the server closes the record. The server alone decides when a queue ends.
+ * when the server closes the record. A queue ends when the server sees it in the positions, or when the passenger
+ * taps stop (useQueue).
  *
  * Without a connection, readings are saved on the phone (offlineStore) with the time they were taken, and uploaded
  * when the connection is back. The server replays them, so the wait still counts.
@@ -172,7 +173,8 @@ export interface OfflineEvents {
 
 /**
  * A queue started without internet. Saves a GPS reading every 5 seconds, and uploads the whole queue as soon as
- * there's a connection. Returns a function that stops everything; the saved queue stays.
+ * there's a connection. One that was stopped by hand only needs sending, so it takes no more readings.
+ * Returns a function that stops everything; the saved queue stays.
  */
 export function trackOffline(queue: OfflineQueue, events: OfflineEvents): () => void {
   let stopped = false
@@ -180,6 +182,7 @@ export function trackOffline(queue: OfflineQueue, events: OfflineEvents): () => 
   let uploading = false
 
   async function readLoop(): Promise<void> {
+    if (queue.stop) return
     clearTimeout(timer)
     try {
       const position = await readPosition()

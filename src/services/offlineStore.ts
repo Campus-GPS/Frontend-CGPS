@@ -9,7 +9,7 @@
  */
 
 import type { BusStop } from '../types/busStops'
-import type { Intensity, QueueRecord } from '../types/queue'
+import type { Intensity, QueueRecord, StopOutcome } from '../types/queue'
 
 /** The most readings kept: about 3 hours at one every 5 seconds, the server's limit per upload. */
 export const MAX_READINGS = 2500
@@ -30,6 +30,7 @@ export interface OfflineQueue {
   longitude: number
   startedAt: string
   readings: SavedReading[]
+  stop?: { outcome: StopOutcome; at: string } // tapped before the queue could be sent
 }
 
 export interface PendingReadings {
@@ -124,6 +125,17 @@ export function finishUpload(userId: string, count: number, continueWith: QueueR
     const rest = current.readings.slice(count)
     if (!continueWith || rest.length === 0) return { next: null, result: undefined }
     return { next: { kind: 'readings', userId, record: continueWith, readings: rest }, result: undefined }
+  })
+}
+
+/** Notes on a queue that isn't on the server yet that it was stopped by hand. null: it has been sent meanwhile. */
+export function markStopped(queue: OfflineQueue, outcome: StopOutcome): Promise<OfflineQueue | null> {
+  return update<OfflineQueue | null>(queue.userId, (current) => {
+    if (current?.kind !== 'offline' || current.clientSessionId !== queue.clientSessionId) {
+      return { next: current, result: null }
+    }
+    const next = { ...current, stop: { outcome, at: new Date().toISOString() } }
+    return { next, result: next }
   })
 }
 

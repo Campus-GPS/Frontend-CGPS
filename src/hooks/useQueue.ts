@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../services/apiClient'
-import { getCurrentQueue, leaveQueue, startQueue } from '../services/queueService'
-import { clearPending, getPending, savePending } from '../services/offlineStore'
+import { getCurrentQueue, startQueue, stopQueue } from '../services/queueService'
+import { clearPending, clearReadingsFor, getPending, markStopped, savePending } from '../services/offlineStore'
 import type { OfflineQueue } from '../services/offlineStore'
 import { trackOffline, trackQueue } from '../services/queueTracker'
 import type { GpsState } from '../services/queueTracker'
 import type { BusStop } from '../types/busStops'
-import type { BusAvailability, Intensity, Position, QueueRecord } from '../types/queue'
+import type { BusAvailability, Intensity, Position, QueueRecord, StopOutcome } from '../types/queue'
 import { isPermissionDenied, readPosition } from '../utils/gps'
 
 const RESUME_RETRY_MS = 5_000
@@ -24,11 +24,12 @@ export type QueueView =
       /** Started without internet: saved on the phone until it can be sent. The record isn't on the server yet. */
       offline?: boolean
     }
+  | { kind: 'saved'; record: QueueRecord } // stopped by hand without internet: still to be sent
   | { kind: 'closed'; record: QueueRecord | null } // null: it ended while we were offline
 
 interface Actions {
   start(stop: BusStop, intensity: Intensity): Promise<void>
-  leave(): Promise<void>
+  stop(outcome: StopOutcome): Promise<void>
   resume(): Promise<void>
 }
 
@@ -37,22 +38,23 @@ export interface QueueController {
   busy: boolean
   error: string | null
   start(stop: BusStop, intensity: Intensity): void
-  leave(): void
+  /** Ends the queue by hand. Without it, GPS ends the queue. */
+  stop(outcome: StopOutcome): void
   /** Starts GPS again after the user allowed location access. */
   retryGps(): void
   /** From the result screen back to the form. */
   dismiss(): void
 }
 
-/** What the waiting screen shows for a queue that is only on the phone so far. */
+/** What to show for a queue that is only on the phone so far. */
 function offlineRecord(queue: OfflineQueue): QueueRecord {
   return {
     id: queue.clientSessionId,
     location: queue.location,
     queueIntensity: queue.queueIntensity,
-    status: 'WAITING',
+    status: queue.stop?.outcome ?? 'WAITING',
     timeOfArrival: queue.startedAt,
-    timeOfDeparture: null,
+    timeOfDeparture: queue.stop?.at ?? null,
   }
 }
 
@@ -94,7 +96,12 @@ export function useQueue(userId: string | undefined): QueueController {
     function followOffline(queue: OfflineQueue) {
       stopTracking?.()
       offlineQueue = queue
-      setView({ kind: 'waiting', record: offlineRecord(queue), rerouted: false, gps: 'ok', offline: true })
+      const record = offlineRecord(queue)
+      setView(
+        queue.stop
+          ? { kind: 'saved', record }
+          : { kind: 'waiting', record, rerouted: false, gps: 'ok', offline: true },
+      )
       stopTracking = trackOffline(queue, {
         onUploaded: (record) => {
           if (!active) return
@@ -195,8 +202,8 @@ export function useQueue(userId: string | undefined): QueueController {
       }
     }
 
-    async function leave() {
-      if (offlineQueue) {
+    async function stop(outcome: StopOutcome) {
+      if (offlineQueue && outcome === 'LEFT') {
         // Not on the server yet: forgetting it here is enough
         stopTracking?.()
         offlineQueue = null
@@ -204,8 +211,15 @@ export function useQueue(userId: string | undefined): QueueController {
         if (active) setView({ kind: 'form' })
         return
       }
+      if (offlineQueue) {
+        const stopped = await markStopped(offlineQueue, outcome).catch(() => null)
+        if (!active) return
+        if (stopped) return followOffline(stopped) // sent with the moment of the tap
+        // Otherwise it has just reached the server: stop it there
+      }
       try {
-        const record = await leaveQueue()
+        const record = await stopQueue(outcome)
+        void clearReadingsFor(user, record.id).catch(() => {}) // it has ended: nothing left to send
         if (!active) return
         stopTracking?.()
         setView({ kind: 'closed', record })
@@ -217,11 +231,16 @@ export function useQueue(userId: string | undefined): QueueController {
           setView((v) => (v.kind === 'waiting' ? { kind: 'closed', record: null } : v))
           return
         }
-        setError('Could not leave the queue. Please try again') // still in the queue and still tracking
+        // Still in the queue and still tracking
+        setError(
+          err instanceof ApiError
+            ? 'Could not stop the queue. Please try again'
+            : 'No connection, so the queue could not be stopped yet. Your location still shows when you board',
+        )
       }
     }
 
-    actions.current = { start, leave, resume }
+    actions.current = { start, stop, resume }
     void resume()
 
     return () => {
@@ -251,7 +270,7 @@ export function useQueue(userId: string | undefined): QueueController {
     busy,
     error,
     start: (stop, intensity) => run((a) => a.start(stop, intensity)),
-    leave: () => run((a) => a.leave()),
+    stop: (outcome) => run((a) => a.stop(outcome)),
     retryGps: () => run((a) => a.resume()),
     dismiss: () => setView({ kind: 'form' }),
   }

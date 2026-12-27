@@ -13,7 +13,7 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 **Campus GPS solves this problem by providing:**
 1. **Live Queue Levels**: See how busy each campus bus stop is right now.
 2. **Estimated Wait Times**: Worked out from how long earlier passengers really waited.
-3. **Automatic Tracking**: Tap "Start queue" when you reach the stop. Your phone's GPS shows when you board, so there is nothing else to tap.
+3. **Automatic and Manual Stop**: Tap "Start queue" when you reach the stop. Your phone's GPS shows when you board and ends the wait, or tap "I've boarded" or "Leave the queue" yourself.
 4. **One-Click Sign In**: Use your Google account, or look around as a guest.
 
 ---
@@ -38,7 +38,7 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 
 ### 📴 Offline
 - The installed app opens without internet.
-- **No internet when you start a queue:** it starts anyway and is saved on the phone, with a GPS reading every 5 seconds. As soon as there's a connection it is sent to the server, then deleted from the phone.
+- **No internet when you start a queue:** it starts anyway and is saved on the phone, with a GPS reading every 5 seconds. As soon as there's a connection it is sent to the server, then deleted from the phone. Tapping "I've boarded" offline saves the time of the tap and sends it too.
 - **Connection lost during a queue:** readings are saved and sent when it comes back.
 - Everything waiting to be sent is in IndexedDB (`cgps-offline`), so it survives closing the app. See `src/services/offlineStore.ts` and `src/services/queueTracker.ts`.
 
@@ -119,7 +119,7 @@ Frontend-CGPS/
 │   │   ├── SiteHeader.tsx, ThemeToggle.tsx, MessageCard.tsx
 │   │   └── ServerGate.tsx  # Loading screen
 │   ├── hooks/
-│   │   ├── useQueue.ts     # The user's own queue: start, resume, leave, result
+│   │   ├── useQueue.ts     # The user's own queue: start, resume, stop, result
 │   │   ├── useForecasts.ts # Crowd level and wait per stop, every minute
 │   │   ├── useServerReady.ts # Waits until the server answers
 │   │   ├── useTheme.ts     # Light or dark mode

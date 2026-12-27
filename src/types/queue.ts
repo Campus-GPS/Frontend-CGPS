@@ -24,6 +24,9 @@ export const INTENSITY_INFO: Record<
 
 export type QueueStatus = 'WAITING' | 'BOARDED' | 'LEFT' | 'SIGNAL_LOST'
 
+/** What a passenger can say when they stop the queue by hand. Without a tap, GPS decides. */
+export type StopOutcome = Extract<QueueStatus, 'BOARDED' | 'LEFT'>
+
 export interface Position {
   latitude: number
   longitude: number

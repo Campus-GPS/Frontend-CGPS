@@ -11,6 +11,7 @@ import type {
   QueueRecord,
   StartQueueResponse,
   Stop,
+  StopOutcome,
 } from '../types/queue'
 
 // ── Passenger ──────────────────────────────────────────────────────────────
@@ -27,7 +28,9 @@ export const startQueue = (location: BusStop, queueIntensity: Intensity, positio
 /** null when the user is not in a queue. */
 export const getCurrentQueue = () => api<QueueRecord | null>('GET', '/api/queue/me')
 
-export const leaveQueue = () => api<QueueRecord>('POST', '/api/queue/leave')
+/** Ends the open record by hand. 404 when GPS already closed it. */
+export const stopQueue = (outcome: StopOutcome) =>
+  api<QueueRecord>('POST', '/api/queue/stop', { outcome })
 
 /** A queue recorded without internet. Safe to send again: the clientSessionId makes it one record. */
 export const uploadOfflineQueue = (queue: OfflineQueue) =>
@@ -39,6 +42,7 @@ export const uploadOfflineQueue = (queue: OfflineQueue) =>
     longitude: queue.longitude,
     startedAt: queue.startedAt,
     readings: queue.readings,
+    stop: queue.stop,
     sentAt: new Date().toISOString(),
   })
 

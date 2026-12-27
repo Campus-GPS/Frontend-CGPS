@@ -383,6 +383,12 @@
   gap: 20px;
 }
 
+.queue-stop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .queue-timer {
   font-size: 36px;
   line-height: 1;

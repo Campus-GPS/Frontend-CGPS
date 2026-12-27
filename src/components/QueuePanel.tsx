@@ -31,6 +31,7 @@ export default function QueuePanel({
         <StartForm queue={queue} selectedStop={selectedStop} onSelectStop={onSelectStop} />
       )}
       {view.kind === 'waiting' && <Waiting queue={queue} view={view} forecasts={forecasts} />}
+      {view.kind === 'saved' && <Saved record={view.record} />}
       {view.kind === 'closed' && <Result record={view.record} onDone={queue.dismiss} />}
       {queue.error && (
         <p className="message message-error" role="alert">
@@ -57,8 +58,8 @@ function StartForm({
     <form onSubmit={handleSubmit}>
       <h2 className="section-title">Waiting for a bus?</h2>
       <p className="hint">
-        Start when you reach the stop. Your location shows when you board, which gives everyone
-        better wait times.
+        Start when you reach the stop. It ends by itself when your location shows you boarded, or
+        when you tap that you did. Every wait gives everyone better wait times.
       </p>
 
       <label className="queue-label" htmlFor="queue-stop">
@@ -138,14 +139,29 @@ function Waiting({
       <div className="queue-waiting">
         <div>
           <h2 className="section-title">You're in the queue at {stopLabel}</h2>
-          <p className="hint">Keep this app open on screen until you board.</p>
+          <p className="hint">Keep this app open on screen. It stops by itself when you ride away, or tap below.</p>
         </div>
         <div className="queue-timer" role="timer">
           {formatElapsed(now - Date.parse(record.timeOfArrival))}
         </div>
-        <button type="button" className="btn" onClick={queue.leave} disabled={queue.busy}>
-          I tapped by mistake, leave
-        </button>
+        <div className="queue-stop">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => queue.stop('BOARDED')}
+            disabled={queue.busy}
+          >
+            I've boarded
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => queue.stop('LEFT')}
+            disabled={queue.busy}
+          >
+            Leave the queue
+          </button>
+        </div>
       </div>
 
       {offline && (
@@ -200,6 +216,18 @@ function resultMessage(record: QueueRecord | null): string {
     default:
       return 'Your queue has ended'
   }
+}
+
+/** Stopped without internet. The next queue can start once this one has been sent. */
+function Saved({ record }: { record: QueueRecord }) {
+  return (
+    <div role="status">
+      <h2 className="section-title">{resultMessage(record)}</h2>
+      <p className="hint">
+        {BUS_STOP_LABELS[record.location]}. Saved on this phone, and sent when you're back online.
+      </p>
+    </div>
+  )
 }
 
 function Result({ record, onDone }: { record: QueueRecord | null; onDone: () => void }) {
