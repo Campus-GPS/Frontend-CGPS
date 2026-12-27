@@ -150,6 +150,12 @@ const RemoveButton = ({ what, onClick }: { what: string; onClick: () => void }) 
   </button>
 )
 
+/** Index: how many crowd levels lower. */
+const QUIETER_LABELS = ['Like other days', 'One level lower', 'Two levels lower', 'Three levels lower', 'Nobody there']
+
+/** Today on campus, "2026-12-27". */
+const campusToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+
 const stopName = (stop: BusStop) => BUS_STOP_LABELS[stop]
 
 // ── One time period ────────────────────────────────────────────────────────
@@ -241,6 +247,7 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const changed = draft !== saved.settings
+  const today = campusToday()
 
   const change = (part: Partial<PredictionSettings>) => setDraft((prev) => ({ ...prev, ...part }))
   const { report } = draft
@@ -274,6 +281,50 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
 
       <form onSubmit={handleSubmit} noValidate>
         <fieldset className="place-fields" disabled={saving}>
+          <Section
+            title="Breaks and holidays"
+            hint="On these days the usual crowd is lower, waits change by the number below, and lecture-day rush hours do not count. When people report during a break, the app learns from them how busy breaks really are."
+          >
+            {draft.holidays.map((holiday, index) => {
+              const update = (part: Partial<typeof holiday>) => change({ holidays: replaced(draft.holidays, index, part) })
+              const now = holiday.start !== '' && holiday.start <= today && today <= holiday.end
+              return (
+                <fieldset className="settings-item" key={index}>
+                  <legend>
+                    {holiday.name || 'New break'} {now && <span className="badge status-boarded">Today</span>}
+                  </legend>
+                  <div className="settings-row">
+                    <TextInput label="Name" value={holiday.name} onChange={(name) => update({ name })} />
+                    <TextInput label="First day" type="date" value={holiday.start} onChange={(start) => update({ start })} />
+                    <TextInput label="Last day of the break" type="date" value={holiday.end} onChange={(end) => update({ end })} />
+                    <RemoveButton what={holiday.name} onClick={() => change({ holidays: without(draft.holidays, index) })} />
+                  </div>
+                </fieldset>
+              )
+            })}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => change({ holidays: [...draft.holidays, { name: '', start: today, end: '' }] })}
+            >
+              Add a break or holiday
+            </button>
+            <div className="settings-row">
+              <Select
+                label="Usual crowd on a break"
+                value={String(draft.quieterOnBreaks ?? 1)}
+                options={QUIETER_LABELS.map((_, levels) => String(levels))}
+                names={(levels) => QUIETER_LABELS[Number(levels)]}
+                onChange={(levels) => change({ quieterOnBreaks: Number(levels) })}
+              />
+              <BeliefFields
+                label="Wait is multiplied by"
+                value={draft.holiday}
+                onChange={(part) => change({ holiday: { ...draft.holiday, ...part } })}
+              />
+            </div>
+          </Section>
+
           <Section title="Normal waits" hint="The wait at each stop at a quiet time with a medium crowd.">
             {draft.stops.map((stop, index) => {
               const update = (part: Partial<typeof stop>) => change({ stops: replaced(draft.stops, index, part) })
@@ -373,7 +424,7 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
             </button>
           </Section>
 
-          <Section title="Crowds and holidays" hint="How much an extreme crowd or a holiday changes the wait.">
+          <Section title="Crowds" hint="How much an extreme crowd changes the wait, compared with a medium one.">
             <div className="settings-row">
               <BeliefFields
                 label="Extreme crowd, busy stops"
@@ -389,13 +440,6 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               />
             </div>
             <div className="settings-row">
-              <BeliefFields
-                label="Holiday"
-                value={draft.holiday}
-                onChange={(part) => change({ holiday: { ...draft.holiday, ...part } })}
-              />
-            </div>
-            <div className="settings-row">
               <NumberInput
                 label="Ignore people who left within (minutes)"
                 min={0}
@@ -408,7 +452,7 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
           </Section>
 
           <Section
-            title="Semesters and holiday dates"
+            title="Semesters"
             hint="Each semester starts from what the one before it learned. Lectures begin with the semester."
           >
             {draft.semesters.map((semester, index) => {
@@ -429,24 +473,6 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               onClick={() => change({ semesters: [...draft.semesters, { name: '', start: '', end: '', lecturesEnd: '' }] })}
             >
               Add a semester
-            </button>
-            {draft.holidays.map((holiday, index) => {
-              const update = (part: Partial<typeof holiday>) => change({ holidays: replaced(draft.holidays, index, part) })
-              return (
-                <div className="settings-row" key={index}>
-                  <TextInput label="Holiday" value={holiday.name} onChange={(name) => update({ name })} />
-                  <TextInput label="First day" type="date" value={holiday.start} onChange={(start) => update({ start })} />
-                  <TextInput label="Last day" type="date" value={holiday.end} onChange={(end) => update({ end })} />
-                  <RemoveButton what={holiday.name} onClick={() => change({ holidays: without(draft.holidays, index) })} />
-                </div>
-              )
-            })}
-            <button
-              type="button"
-              className="btn"
-              onClick={() => change({ holidays: [...draft.holidays, { name: '', start: '', end: '' }] })}
-            >
-              Add a holiday
             </button>
           </Section>
 

@@ -79,6 +79,7 @@ export interface PredictionSettings {
   holiday: Belief
   semesters: Semester[]
   holidays: Holiday[]
+  quieterOnBreaks?: number // crowd levels lower; missing on older backends
   ignoreLeftUnderMinutes: number
   report: ReportSettings
 }
