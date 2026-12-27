@@ -7,12 +7,15 @@ import { DAYS } from '../../types/predictions'
 import type {
   Belief,
   Confidence,
+  CrowdRange,
   Day,
   Period,
   PredictionSettings,
   SettingsView,
   StopType,
 } from '../../types/predictions'
+import { INTENSITIES, INTENSITY_INFO } from '../../types/queue'
+import type { Intensity } from '../../types/queue'
 
 const CONFIDENCE_LABELS: Record<Confidence, string> = {
   SURE: 'Sure',
@@ -134,6 +137,29 @@ function BeliefFields(props: { label: string; value: Belief; onChange: (change: 
   )
 }
 
+const crowdLabel = (crowd: Intensity) => INTENSITY_INFO[crowd].label
+
+function CrowdRangeFields({ value, onChange }: { value: CrowdRange; onChange: (value: CrowdRange) => void }) {
+  return (
+    <>
+      <Select
+        label="Usual crowd at least"
+        value={value.lowest}
+        options={INTENSITIES}
+        names={crowdLabel}
+        onChange={(lowest) => onChange({ ...value, lowest })}
+      />
+      <Select
+        label="And at most"
+        value={value.highest}
+        options={INTENSITIES}
+        names={crowdLabel}
+        onChange={(highest) => onChange({ ...value, highest })}
+      />
+    </>
+  )
+}
+
 function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <details className="settings-section">
@@ -149,9 +175,6 @@ const RemoveButton = ({ what, onClick }: { what: string; onClick: () => void }) 
     Remove
   </button>
 )
-
-/** Index: how many crowd levels lower. */
-const QUIETER_LABELS = ['Like other days', 'One level lower', 'Two levels lower', 'Three levels lower', 'Nobody there']
 
 /** Today on campus, "2026-12-27". */
 const campusToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
@@ -283,7 +306,7 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
         <fieldset className="place-fields" disabled={saving}>
           <Section
             title="Breaks and holidays"
-            hint="On these days the usual crowd is lower, waits change by the number below, and lecture-day rush hours do not count. When people report during a break, the app learns from them how busy breaks really are."
+            hint="Campus is quiet at every stop: the crowd stays within the two levels below, waits are shorter, and lecture-day rush hours do not count. The app corrects this when enough people report during breaks."
           >
             {draft.holidays.map((holiday, index) => {
               const update = (part: Partial<typeof holiday>) => change({ holidays: replaced(draft.holidays, index, part) })
@@ -310,17 +333,53 @@ export default function SettingsForm({ saved, onSaved }: SettingsFormProps) {
               Add a break or holiday
             </button>
             <div className="settings-row">
-              <Select
-                label="Usual crowd on a break"
-                value={String(draft.quieterOnBreaks ?? 1)}
-                options={QUIETER_LABELS.map((_, levels) => String(levels))}
-                names={(levels) => QUIETER_LABELS[Number(levels)]}
-                onChange={(levels) => change({ quieterOnBreaks: Number(levels) })}
-              />
+              <CrowdRangeFields value={draft.breakCrowd} onChange={(breakCrowd) => change({ breakCrowd })} />
               <BeliefFields
                 label="Wait is multiplied by"
                 value={draft.holiday}
                 onChange={(part) => change({ holiday: { ...draft.holiday, ...part } })}
+              />
+            </div>
+          </Section>
+
+          <Section
+            title="Events"
+            hint="Matriculation, convocation, a concert: every stop is busy, so the crowd stays within the two levels below and waits are longer. An event during a break counts as an event. The app corrects this when enough people report during events."
+          >
+            {draft.events.map((event, index) => {
+              const update = (part: Partial<typeof event>) => change({ events: replaced(draft.events, index, part) })
+              const now = event.start !== '' && event.start <= today && today <= event.end
+              return (
+                <fieldset className="settings-item" key={index}>
+                  <legend>
+                    {event.name || 'New event'} {now && <span className="badge status-boarded">Today</span>}
+                  </legend>
+                  <div className="settings-row">
+                    <TextInput label="Name" value={event.name} onChange={(name) => update({ name })} />
+                    <TextInput label="First day" type="date" value={event.start} onChange={(start) => update({ start })} />
+                    <TextInput label="Last day of the event" type="date" value={event.end} onChange={(end) => update({ end })} />
+                    <TextInput label="From" type="time" value={event.from.slice(0, 5)} onChange={(from) => update({ from })} />
+                    <TextInput label="Until" type="time" value={event.until.slice(0, 5)} onChange={(until) => update({ until })} />
+                    <RemoveButton what={event.name} onClick={() => change({ events: without(draft.events, index) })} />
+                  </div>
+                </fieldset>
+              )
+            })}
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                change({ events: [...draft.events, { name: '', start: today, end: today, from: '06:00', until: '22:00' }] })
+              }
+            >
+              Add an event
+            </button>
+            <div className="settings-row">
+              <CrowdRangeFields value={draft.eventCrowd} onChange={(eventCrowd) => change({ eventCrowd })} />
+              <BeliefFields
+                label="Wait is multiplied by"
+                value={draft.event}
+                onChange={(part) => change({ event: { ...draft.event, ...part } })}
               />
             </div>
           </Section>

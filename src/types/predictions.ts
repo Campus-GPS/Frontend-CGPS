@@ -62,6 +62,21 @@ export interface Holiday {
   end: string
 }
 
+/** Every day from start to end, between these times. */
+export interface CampusEvent {
+  name: string
+  start: string
+  end: string
+  from: string // "06:00" in campus time
+  until: string
+}
+
+/** How busy stops usually are, until enough people have reported on such days. */
+export interface CrowdRange {
+  lowest: Intensity
+  highest: Intensity
+}
+
 export interface ReportSettings {
   enabled: boolean
   frequency: 'WEEKLY' | 'MONTHLY'
@@ -76,10 +91,13 @@ export interface PredictionSettings {
   crowdAtFewBusStops: Belief
   periods: Period[]
   busPulls: BusPull[]
-  holiday: Belief
+  holiday: Belief // how waits change on a break or holiday
+  event: Belief
   semesters: Semester[]
   holidays: Holiday[]
-  quieterOnBreaks?: number // crowd levels lower; missing on older backends
+  events: CampusEvent[]
+  breakCrowd: CrowdRange
+  eventCrowd: CrowdRange
   ignoreLeftUnderMinutes: number
   report: ReportSettings
 }
