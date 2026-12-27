@@ -262,6 +262,11 @@
   margin: 14px 0;
 }
 
+.stop-wait-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .stop-wait-value {
   font-size: 36px;
   line-height: 48px;

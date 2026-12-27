@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { BUS_STOP_LABELS } from '../../types/busStops'
-import type { Accuracy, PredictionOverview, Score } from '../../types/predictions'
+import type { Accuracy, PredictionOverview, Score, Shown } from '../../types/predictions'
 import { INTENSITY_INFO } from '../../types/queue'
 import ErrorChart from './ErrorChart'
 
@@ -11,8 +11,9 @@ const minutes = (value: number | null | undefined) => (value == null ? '—' : `
 const error = (score: Score | null) => (score ? `${score.averageError.toFixed(1)} min` : '—')
 const percent = (value: number | null | undefined) => (value == null ? '—' : `${Math.round(value)}%`)
 
-function range(low: number | null, high: number | null): string {
-  return low === null || high === null ? '—' : `${Math.round(low)} to ${Math.round(high)} min`
+/** "8 to 14 min (median)" */
+function shownRange(shown: Shown | null): string {
+  return shown ? `${shown.low} to ${shown.high} min (${shown.method.toLowerCase()})` : '—'
 }
 
 function basis(overview: PredictionOverview): string {
@@ -40,7 +41,7 @@ export function NowPanel({ overview }: { overview: PredictionOverview }) {
               <th>Crowd</th>
               <th>Median</th>
               <th>Model</th>
-              <th>Model range</th>
+              <th>Shown to passengers</th>
             </tr>
           </thead>
           <tbody>
@@ -52,7 +53,7 @@ export function NowPanel({ overview }: { overview: PredictionOverview }) {
                 <td>{stop.crowd ? INTENSITY_INFO[stop.crowd].label : 'No recent reports'}</td>
                 <td>{stop.medianMinutes === null ? `Too few waits (${stop.medianWaits})` : minutes(stop.medianMinutes)}</td>
                 <td>{minutes(stop.modelMinutes)}</td>
-                <td>{range(stop.modelLow, stop.modelHigh)}</td>
+                <td>{shownRange(stop.shown)}</td>
               </tr>
             ))}
           </tbody>
@@ -74,6 +75,7 @@ function MethodRows({ name, accuracy }: { name: string; accuracy: Accuracy }) {
   }
   const better = modelShared && median ? (modelShared.averageError < median.averageError ? 'model' : 'median') : null
   const rows: [string, Score | null, string, boolean][] = [
+    [`${name}: shown to passengers`, accuracy.shown, percent(accuracy.shownCoverage), false],
     [`${name}: model`, modelShared ?? model, percent(accuracy.rangeCoverage), better === 'model'],
     [`${name}: median`, median, '—', better === 'median'],
   ]
@@ -98,7 +100,8 @@ export function AccuracyPanel({ overview }: { overview: PredictionOverview }) {
         <h2 className="section-title">Model and median side by side</h2>
         <p className="hint">
           Live predictions were made when someone joined a queue. Replay predicts past waits afterwards, using
-          today's settings. About 80% of all waits should fall inside the model's range.
+          today's settings. A stop shows its median until the model has been closer there on at least 10 waits. Passengers
+          see a close range; the model's own range is much wider and should hold about 80% of waits.
         </p>
       </div>
       <div className="table-scroll">
@@ -136,6 +139,8 @@ export function AccuracyPanel({ overview }: { overview: PredictionOverview }) {
                 <tr>
                   <th>Where or when</th>
                   <th>Waits</th>
+                  <th>Error shown</th>
+                  <th>Inside range</th>
                   <th>Model error</th>
                   <th>Median error</th>
                 </tr>
@@ -145,6 +150,8 @@ export function AccuracyPanel({ overview }: { overview: PredictionOverview }) {
                   <tr key={name}>
                     <td>{name}</td>
                     <td>{accuracy.model?.waits ?? 0}</td>
+                    <td>{error(accuracy.shown)}</td>
+                    <td>{percent(accuracy.shownCoverage)}</td>
                     <td>{error(accuracy.model)}</td>
                     <td>{error(accuracy.median)}</td>
                   </tr>
@@ -166,8 +173,8 @@ export function AccuracyPanel({ overview }: { overview: PredictionOverview }) {
                   <th>Bus stop</th>
                   <th>Real wait</th>
                   <th>Model</th>
-                  <th>Model range</th>
                   <th>Median</th>
+                  <th>Shown to passengers</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,8 +186,8 @@ export function AccuracyPanel({ overview }: { overview: PredictionOverview }) {
                       <strong>{minutes(wait.actual)}</strong>
                     </td>
                     <td>{minutes(wait.model)}</td>
-                    <td>{range(wait.low, wait.high)}</td>
                     <td>{minutes(wait.median)}</td>
+                    <td>{shownRange(wait.shown)}</td>
                   </tr>
                 ))}
               </tbody>

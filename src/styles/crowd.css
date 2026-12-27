@@ -37,6 +37,11 @@
   background: var(--crowd-5);
 }
 
+/* Not reported now, only what is normal */
+.crowd.is-usual .is-on {
+  opacity: 0.5;
+}
+
 .crowd-text {
   color: var(--muted);
   font-size: 14px;

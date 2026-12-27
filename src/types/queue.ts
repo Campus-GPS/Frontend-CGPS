@@ -63,18 +63,25 @@ export interface Stop extends Position {
   radiusMeter: number
 }
 
-/** 8 out of 10 waits should fall inside it. */
+/** A close range around the most likely wait. Many real waits fall outside: the accuracy says how many. */
 export interface WaitRange {
   lowMinutes: number
   highMinutes: number
 }
 
+/** How busy a stop normally is, from past reports. */
+export interface UsualCrowd {
+  intensity: Intensity
+  aroundNow: boolean // false: too few reports at this hour, so it is for the whole day
+}
+
 export interface QueueForecast {
   location: BusStop
   queueIntensity: Intensity | null // null: nobody reported in the last 15 minutes
+  usualCrowd?: UsualCrowd | null // to show while queueIntensity is null; missing on older backends
   serviceStatus?: 'RUNNING' | 'ENDING' | 'CLOSED' // ENDING: the wait goes past the last bus
   buses?: BusAvailability // both missing on backends from before the service hours
-  estimatedWaitMinutes: number | null // the most likely wait; null: CLOSED, or no trained model yet
-  sampleSize: number // how many past waits the model learned from
+  estimatedWaitMinutes: number | null // the most likely wait; null: CLOSED, or nothing to go by yet
+  sampleSize: number // how many past waits the estimate comes from
   range?: WaitRange | null // missing on backends from before the learned model
 }

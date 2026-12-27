@@ -137,12 +137,20 @@ function score(waits: CheckedWait[], predicted: (wait: CheckedWait) => number): 
 
 export function accuracyOf(waits: CheckedWait[]): Accuracy {
   const shared = waits.filter((wait) => wait.median !== null)
-  const inside = waits.filter((wait) => wait.actual >= wait.low && wait.actual <= wait.high)
+  const percent = (inside: CheckedWait[]) => (waits.length === 0 ? null : (100 * inside.length) / waits.length)
   return {
+    shown: score(waits, (wait) => wait.shown.minutes),
+    // Passengers see whole minutes, so the real wait is rounded too
+    shownCoverage: percent(
+      waits.filter(({ actual, shown }) => {
+        const real = Math.max(1, Math.round(actual))
+        return real >= shown.low && real <= shown.high
+      }),
+    ),
     model: score(waits, (wait) => wait.model),
     modelShared: score(shared, (wait) => wait.model),
     median: score(shared, (wait) => wait.median ?? 0),
-    rangeCoverage: waits.length === 0 ? null : (100 * inside.length) / waits.length,
+    rangeCoverage: percent(waits.filter((wait) => wait.actual >= wait.low && wait.actual <= wait.high)),
   }
 }
 

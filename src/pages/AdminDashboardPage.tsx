@@ -77,11 +77,11 @@ function NowSection({ overview, waiting, pulls }: {
           <div key={stop.location} className="now-stop">
             <h3 className="stop-name">{BUS_STOP_LABELS[stop.location]}</h3>
             <span className="now-wait">
-              {stop.busesRunning && stop.modelLow !== null && stop.modelHigh !== null
-                ? formatRange({ lowMinutes: Math.round(stop.modelLow), highMinutes: Math.round(stop.modelHigh) })
+              {stop.busesRunning && stop.shown
+                ? formatRange({ lowMinutes: stop.shown.low, highMinutes: stop.shown.high })
                 : '—'}
             </span>
-            <CrowdBar crowd={stop.crowd} />
+            <CrowdBar crowd={stop.crowd} usual={stop.usualCrowd} />
           </div>
         ))}
       </div>
@@ -194,7 +194,7 @@ function AccuracyCards({ checked, overview }: { checked: Timed<CheckedWait>[]; o
       <Card
         title="Can we trust the predictions?"
         empty={none}
-        note={`${Math.round(all.rangeCoverage ?? 0)}% of ${waits(inOrder.length)} fell inside the range; it aims for 80%. ${basis}`}
+        note={`${Math.round(all.shownCoverage ?? 0)}% of ${waits(inOrder.length)} fell inside the close range passengers see. ${basis}`}
       >
         <div className="chart-legend">
           <span>Model</span>
@@ -214,12 +214,12 @@ function AccuracyCards({ checked, overview }: { checked: Timed<CheckedWait>[]; o
             ]}
           />
         ) : null}
-        <p className="hint">Model error by bus stop, on every wait it was checked against:</p>
+        <p className="hint">How far off the wait passengers see was, on every checked wait:</p>
         <Bars
           format={off}
           bars={ALL_BUS_STOPS.map((stop) => {
-            const model = accuracyOf(inOrder.filter((wait) => wait.location === stop)).model
-            return { name: BUS_STOP_LABELS[stop], value: model?.averageError ?? null, note: waits(model?.waits ?? 0) }
+            const { shown } = accuracyOf(inOrder.filter((wait) => wait.location === stop))
+            return { name: BUS_STOP_LABELS[stop], value: shown?.averageError ?? null, note: waits(shown?.waits ?? 0) }
           })}
         />
       </Card>

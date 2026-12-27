@@ -1,5 +1,5 @@
 import type { BusStop } from './busStops'
-import type { Intensity } from './queue'
+import type { Intensity, UsualCrowd } from './queue'
 
 // ── Settings: the same shape as PredictionSettings in the backend ──────────
 
@@ -99,18 +99,30 @@ export interface Score {
   bias: number
 }
 
+/** What passengers see: a close range around the median or the model, whichever is used at that stop. */
+export interface Shown {
+  minutes: number
+  low: number
+  high: number
+  method: 'MEDIAN' | 'MODEL'
+}
+
 export interface Accuracy {
+  shown: Score | null
+  shownCoverage: number | null // percent of waits inside the close range
   model: Score | null
   /** On the waits the median also predicted: compare these two only. */
   modelShared: Score | null
   median: Score | null
-  rangeCoverage: number | null // percent, aims for 80
+  rangeCoverage: number | null // percent of waits inside the model's own wide range, aims for 80
 }
 
 export interface StopNow {
   location: BusStop
   crowd: Intensity | null
+  usualCrowd: UsualCrowd | null // null when there is a report
   busesRunning: boolean
+  shown: Shown | null
   medianMinutes: number | null
   medianWaits: number
   modelMinutes: number | null
@@ -127,6 +139,7 @@ export interface CheckedWait {
   low: number
   high: number
   median: number | null
+  shown: Shown
 }
 
 export interface LearnedEffect {

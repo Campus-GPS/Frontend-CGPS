@@ -45,6 +45,7 @@ export default function StopCard({ stop, forecasts, accuracy, joined, onPick }: 
           <p className="stop-closed">{closed}</p>
         ) : (
           <div className="stop-wait">
+            {wait.known && <span className="stop-wait-label">Usually about</span>}
             <span className={`stop-wait-value ${wait.known ? '' : 'is-empty'}`}>{wait.text}</span>
             {forecast?.serviceStatus === 'ENDING' && forecast.buses && (
               <span className="stop-ending">{forecast.buses.message}</span>
@@ -52,7 +53,7 @@ export default function StopCard({ stop, forecasts, accuracy, joined, onPick }: 
           </div>
         )}
 
-        {forecast && !closed && <CrowdBar crowd={forecast.queueIntensity} />}
+        {forecast && !closed && <CrowdBar crowd={forecast.queueIntensity} usual={forecast.usualCrowd} />}
 
         {accuracy && (
           <p className="stop-accuracy">

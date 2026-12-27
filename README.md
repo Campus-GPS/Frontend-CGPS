@@ -21,7 +21,7 @@ On large university campuses, catching a shuttle bus can mean waiting in crowded
 ## ✨ Features Built So Far
 
 ### 1. 🚍 Bus Stop Queues (`/home`)
-- **Predicted waits**: Each stop shows its predicted wait, how many past waits that is based on, and the crowd level, refreshed every minute. Needs an account. The backend predicts once a stop has 5 completed waits in the last 28 days.
+- **Predicted waits**: Each stop shows its usual wait as a close range ("8–14 min"), how often real waits fell inside it, and the crowd, refreshed every minute. Without a crowd report in the last 15 minutes it shows what is usual at that hour. Guests can see it too.
 - **Service hours**: Outside them the card shows the backend's "No buses available" message instead of a wait, and "You may miss the last bus" near closing time. People can still start a queue and then see the same message. The backend decides the hours.
 - **Start queue**: Pick your stop and how busy it looks. The app sends your GPS position about every 5 seconds until the server sees that you boarded or left.
 - **Picks up where it was**: Reloading the page brings the waiting screen back.

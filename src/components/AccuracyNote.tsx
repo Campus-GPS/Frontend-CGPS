@@ -29,7 +29,8 @@ export default function AccuracyNote({ accuracy }: { accuracy: PublicAccuracy })
       </h2>
       <p>{statement(accuracy)}</p>
       <p className="hint">
-        The accuracy on each stop is how often the real wait fell inside the range shown. The app aims for about 80%.
+        The accuracy on each stop is how often the real wait fell inside the range shown. The ranges are kept close, so
+        a wait can end a few minutes outside one.
       </p>
       {better && <p>{better}</p>}
       <div className="accuracy-progress">
